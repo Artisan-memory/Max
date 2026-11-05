@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N - 設定</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">透過 IPv6 連線</string>
     <string name="MessageMenu">訊息選單</string>
     <string name="HidePhone">隱藏您的手機號碼</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">加速上傳和下載</string>
     <string name="mapDriftingFixForGoogleMaps">Fix Google Maps drifting in China</string>
     <string name="useOSMDroidMap">Use OSMDroid Map</string>
-    <string name="UnknownNekoSettingsOption">沒有這樣的N-設定選項。</string>
+    <string name="UnknownNekoSettingsOption">找不到這個 Max-settings選項。</string>
     <string name="PasscodeNeeded">您必須先啟用鎖定碼</string>
     <string name="PasscodeNeko">鎖定碼</string>
-    <string name="PasscodeShowInSettings">在N-設定中顯示</string>
+    <string name="PasscodeShowInSettings">在 Max-settings中顯示</string>
     <string name="PasscodeShowInSettingsAbout">隱藏後，您**只能**透過連結開啟此頁面：</string>
     <string name="PasscodeSet">設定鎖定碼</string>
     <string name="PasscodeEdit">更改鎖定碼</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Clear recent chats</string>
     <string name="ClearRecentChatAlert">Do you want to clear your recent chats?</string>
     <string name="CloudConfig">Cloud Settings</string>
-    <string name="CloudConfigDesc">Save your N-Config to Telegram cloud.</string>
+    <string name="CloudConfigDesc">儲存 Max-settings至 Telegram 雲端。</string>
     <string name="CloudConfigSyncDate">Last synced: %s, cloud: %s</string>
     <string name="CloudConfigSyncDateNever">never</string>
     <string name="CloudConfigSync">Sync to cloud</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Restore</string>
     <string name="CloudConfigSyncing">Syncing...</string>
     <string name="CloudConfigAutoSync">Auto sync</string>
-    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">修改Max-settings後自動同步到雲端。</string>
     <string name="CloudConfigSyncFailed">Failed to sync settings to cloud.</string>
     <string name="CloudConfigRestoreFailed">Failed to restore settings from cloud.</string>
     <string name="CopyCallback">Copy Callback Data</string>

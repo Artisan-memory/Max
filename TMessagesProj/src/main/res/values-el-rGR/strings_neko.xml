@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-Ρύθμιση</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Σύνδεση μέσω IPv6</string>
     <string name="MessageMenu">Μενού μηνυμάτων</string>
     <string name="HidePhone">Απόκρυψη αριθμού τηλεφώνου μου</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Ενίσχυση ταχύτητας λήψης</string>
     <string name="mapDriftingFixForGoogleMaps">Διόρθωση μετατόπισης Χαρτών Google στην Κίνα</string>
     <string name="useOSMDroidMap">Χρήση OSMDroid Map</string>
-    <string name="UnknownNekoSettingsOption">Δεν υπάρχει τέτοια επιλογή N-Config.</string>
+    <string name="UnknownNekoSettingsOption">There is no such Max-settings option.</string>
     <string name="PasscodeNeeded">Πρέπει πρώτα να ενεργοποιήσετε το κλείδωμα κωδικού πρόσβασης</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Εμφάνιση στο N-Config</string>
+    <string name="PasscodeShowInSettings">Show in Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Μετά την απόκρυψη, μπορείτε **ΜΟΝΟ ΧΡΗΣΗ** να ανοίξετε αυτή τη σελίδα ανά σύνδεσμο:</string>
     <string name="PasscodeSet">Ορισμός κωδικού πρόσβασης</string>
     <string name="PasscodeEdit">Αλλαγή κωδικού πρόσβασης</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Εκκαθάριση πρόσφατων συνομιλιών</string>
     <string name="ClearRecentChatAlert">Θέλετε να καθαρίσετε τις πρόσφατες συνομιλίες σας?</string>
     <string name="CloudConfig">Ρυθμίσεις Cloud</string>
-    <string name="CloudConfigDesc">Αποθηκεύστε το N-Config σας στο σύννεφο Telegram.</string>
+    <string name="CloudConfigDesc">Save your Max-settings to Telegram cloud.</string>
     <string name="CloudConfigSyncDate">Τελευταίος συγχρονισμός: %s, σύννεφο: %s</string>
     <string name="CloudConfigSyncDateNever">ποτέ</string>
     <string name="CloudConfigSync">Συγχρονισμός με το cloud</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Επαναφορά</string>
     <string name="CloudConfigSyncing">Συγχρονισμός...</string>
     <string name="CloudConfigAutoSync">Αυτόματος συγχρονισμός</string>
-    <string name="CloudConfigAutoSyncDesc">Συγχρονισμός στο cloud αυτόματα μετά από αλλαγές στη ρύθμιση Ν.</string>
+    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to Max-settings.</string>
     <string name="CloudConfigSyncFailed">Αποτυχία συγχρονισμού ρυθμίσεων στο σύννεφο.</string>
     <string name="CloudConfigRestoreFailed">Αποτυχία επαναφοράς ρυθμίσεων από το σύννεφο.</string>
     <string name="CopyCallback">Αντιγραφή Δεδομένων Επανάκλησης</string>

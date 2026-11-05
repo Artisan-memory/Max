@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-Configuratie</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Verbinden via IPv6</string>
     <string name="MessageMenu">Bericht menu</string>
     <string name="HidePhone">Verberg mijn telefoonnummer</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Upload en download snelheid verbeteren</string>
     <string name="mapDriftingFixForGoogleMaps">Repareer het driften van Google Maps in China</string>
     <string name="useOSMDroidMap">Gebruik OSMDroid Kaart</string>
-    <string name="UnknownNekoSettingsOption">Er bestaat geen dergelijke optie voor N-Config</string>
+    <string name="UnknownNekoSettingsOption">There is no such Max-settings option.</string>
     <string name="PasscodeNeeded">Je moet eerst de toegangscode vergrendeling inschakelen</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Weergeven in N-Configuratie</string>
+    <string name="PasscodeShowInSettings">Show in Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Na het verbergen kun je **ALLEEN** deze pagina openen via link:</string>
     <string name="PasscodeSet">Toegangscode instellen</string>
     <string name="PasscodeEdit">Toegangscode wijzigen</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Recente chats wissen</string>
     <string name="ClearRecentChatAlert">Wil je je recente gesprekken wissen?</string>
     <string name="CloudConfig">Cloud instellingen</string>
-    <string name="CloudConfigDesc">Sla je N-Config op in de Telegram-cloud.</string>
+    <string name="CloudConfigDesc">Save your Max-settings to Telegram cloud.</string>
     <string name="CloudConfigSyncDate">Laatst gesynchroniseerd: %s, wolk: %s</string>
     <string name="CloudConfigSyncDateNever">Nooit</string>
     <string name="CloudConfigSync">Sync naar cloud</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Herstellen</string>
     <string name="CloudConfigSyncing">Synchroniseren...</string>
     <string name="CloudConfigAutoSync">Automatisch synchroniseren</string>
-    <string name="CloudConfigAutoSyncDesc">Sync automatisch naar cloud na het wijzigen van de N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to Max-settings.</string>
     <string name="CloudConfigSyncFailed">Kan instellingen niet synchroniseren naar cloud.</string>
     <string name="CloudConfigRestoreFailed">Instellingen herstellen vanuit cloud mislukt.</string>
     <string name="CopyCallback">Callback gegevens kopiëren</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">Настройки N</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Предпочитать IPv6 соединение</string>
     <string name="MessageMenu">Меню действий с сообщением</string>
     <string name="HidePhone">Скрыть мой номер телефона</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Увеличить скорость загрузки</string>
     <string name="mapDriftingFixForGoogleMaps">Исправить дрейф Карт Google в Китае</string>
     <string name="useOSMDroidMap">Используйте карту OSMDroid</string>
-    <string name="UnknownNekoSettingsOption">Нет такой опции N-Config .</string>
+    <string name="UnknownNekoSettingsOption">В Max-settings нет такой опции.</string>
     <string name="PasscodeNeeded">Сначала включите блокировку паролем</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Показать в N-Config</string>
+    <string name="PasscodeShowInSettings">Показывать в Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">После скрытия, вы можете **ТОЛЬКО ** открыть эту страницу по ссылке:</string>
     <string name="PasscodeSet">Установить пароль</string>
     <string name="PasscodeEdit">Изменить пароль</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Очистить недавние чаты</string>
     <string name="ClearRecentChatAlert">Вы хотите очистить недавние чаты?</string>
     <string name="CloudConfig">Настройки облака</string>
-    <string name="CloudConfigDesc">Сохраните N-Config в облаке Telegram.</string>
+    <string name="CloudConfigDesc">Сохраните ваши Max-settings в облаке Telegram.</string>
     <string name="CloudConfigSyncDate">Последняя синхронизация: %s, облак: %s</string>
     <string name="CloudConfigSyncDateNever">никогда</string>
     <string name="CloudConfigSync">Синхронизировать с облаком</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Восстановить</string>
     <string name="CloudConfigSyncing">Синхронизация...</string>
     <string name="CloudConfigAutoSync">Автосинхронизация</string>
-    <string name="CloudConfigAutoSyncDesc">Синхронизировать с облаком автоматически после внесения изменений в N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Автоматическая синхронизация с облаком после изменений в Max-settings.</string>
     <string name="CloudConfigSyncFailed">Не удалось синхронизировать настройки с облаком.</string>
     <string name="CloudConfigRestoreFailed">Не удалось восстановить настройки из облака.</string>
     <string name="CopyCallback">Копировать данные обратного вызова</string>

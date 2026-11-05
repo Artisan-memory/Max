@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-構成</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">IPv6を介した接続</string>
     <string name="MessageMenu">メッセージメニュー</string>
     <string name="HidePhone">あなたの携帯電話番号を隠す</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">アップロードとダウンロード速度を向上させる</string>
     <string name="mapDriftingFixForGoogleMaps">中国でGoogleマップが漂流しているのを修正</string>
     <string name="useOSMDroidMap">OSMDroid マップを使用</string>
-    <string name="UnknownNekoSettingsOption">N-Config オプションはありません。</string>
+    <string name="UnknownNekoSettingsOption">そのようなMax-settingsオプションはありません。</string>
     <string name="PasscodeNeeded">最初にパスコードロックを有効にする必要があります</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">N-Config に表示</string>
+    <string name="PasscodeShowInSettings">Max-settingsに表示</string>
     <string name="PasscodeShowInSettingsAbout">非表示になったら、このページのみリンクで開くことができます：</string>
     <string name="PasscodeSet">パスコードを設定</string>
     <string name="PasscodeEdit">パスコードの変更</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">最近のチャットをクリア</string>
     <string name="ClearRecentChatAlert">チャットをクリアしますか？</string>
     <string name="CloudConfig">クラウド設定</string>
-    <string name="CloudConfigDesc">N-ConfigをTelegramに保存します。</string>
+    <string name="CloudConfigDesc">Max-settingsを Telegram クラウドに保存。</string>
     <string name="CloudConfigSyncDate">最終同期: %s, クラウド: %s</string>
     <string name="CloudConfigSyncDateNever">決してない</string>
     <string name="CloudConfigSync">クラウドに同期</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">復元</string>
     <string name="CloudConfigSyncing">同期中...</string>
     <string name="CloudConfigAutoSync">自動同期</string>
-    <string name="CloudConfigAutoSyncDesc">N-Config に変更を加えると自動的にクラウドに同期します。</string>
+    <string name="CloudConfigAutoSyncDesc">Max-settingsを変更した後、自動的にクラウドに同期します。</string>
     <string name="CloudConfigSyncFailed">設定をクラウドに同期できませんでした。</string>
     <string name="CloudConfigRestoreFailed">クラウドから設定を復元できませんでした。</string>
     <string name="CopyCallback">コールバックデータをコピー</string>

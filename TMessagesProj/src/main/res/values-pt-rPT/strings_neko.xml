@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-Configuração</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Conectando através do IPv6</string>
     <string name="MessageMenu">Menu de mensagens</string>
     <string name="HidePhone">Ocultar meu número de telefone</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Melhorar velocidade de Upload e Download</string>
     <string name="mapDriftingFixForGoogleMaps">Corrigir a deriva do Google Maps na China</string>
     <string name="useOSMDroidMap">Usar Mapa do OSMDroid</string>
-    <string name="UnknownNekoSettingsOption">Não existe tal opção de N-Config.</string>
+    <string name="UnknownNekoSettingsOption">There is no such Max-settings option.</string>
     <string name="PasscodeNeeded">Você deve primeiro ativar o bloqueio de senha</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Mostrar em N-Config</string>
+    <string name="PasscodeShowInSettings">Show in Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Após se esconder, você pode **APENAS** abrir esta página por link:</string>
     <string name="PasscodeSet">Definir senha</string>
     <string name="PasscodeEdit">Alterar senha</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Limpar conversas recentes</string>
     <string name="ClearRecentChatAlert">Você quer limpar os seus bate-papos recentes?</string>
     <string name="CloudConfig">Configurações da Nuvem</string>
-    <string name="CloudConfigDesc">Salve sua N-Config na nuvem do Telegram.</string>
+    <string name="CloudConfigDesc">Save your Max-settings to Telegram cloud.</string>
     <string name="CloudConfigSyncDate">Última sincronização: %s, cloud: %s</string>
     <string name="CloudConfigSyncDateNever">Nunca</string>
     <string name="CloudConfigSync">Sincronizar para a nuvem</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">RESTAURAR</string>
     <string name="CloudConfigSyncing">Sincronizando...</string>
     <string name="CloudConfigAutoSync">Sincronização automática</string>
-    <string name="CloudConfigAutoSyncDesc">Sincronizar para a nuvem automaticamente após fazer alterações no N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to Max-settings.</string>
     <string name="CloudConfigSyncFailed">Falha ao sincronizar as configurações com a nuvem.</string>
     <string name="CloudConfigRestoreFailed">Falha ao restaurar as configurações da nuvem.</string>
     <string name="CopyCallback">Copiar Dados de Callback</string>

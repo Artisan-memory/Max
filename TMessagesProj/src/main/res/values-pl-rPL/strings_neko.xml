@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-Konfiguracja</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Łączenie przez IPv6</string>
     <string name="MessageMenu">Menu wiadomości</string>
     <string name="HidePhone">Ukryj mój numer telefonu</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Zwiększ prędkość pobierania</string>
     <string name="mapDriftingFixForGoogleMaps">Napraw działanie Map Google w Chinach</string>
     <string name="useOSMDroidMap">Użyj mapy OSMDroid</string>
-    <string name="UnknownNekoSettingsOption">Nie ma takiej opcji N-Config.</string>
+    <string name="UnknownNekoSettingsOption">Nie ma takiej opcji w Max-settings</string>
     <string name="PasscodeNeeded">Musisz najpierw włączyć blokadę hasła</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Pokaż w N-Konfiguracji</string>
+    <string name="PasscodeShowInSettings">Pokaż w Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Po ukryciu, możesz **TYLKO ** otworzyć tę stronę przez link:</string>
     <string name="PasscodeSet">Ustaw kod dostępu</string>
     <string name="PasscodeEdit">Zmień hasło</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Wyczyść ostatnie czaty</string>
     <string name="ClearRecentChatAlert">Czy chcesz wyczyścić ostatnie czaty?</string>
     <string name="CloudConfig">Ustawienia chmury</string>
-    <string name="CloudConfigDesc">Zapisz swoją N-Config w chmurze Telegram.</string>
+    <string name="CloudConfigDesc">Zapisz Max-settings w chmurze Telegrama.</string>
     <string name="CloudConfigSyncDate">Ostatnia synchronizacja: %s, chmura: %s</string>
     <string name="CloudConfigSyncDateNever">nigdy</string>
     <string name="CloudConfigSync">Synchronizuj z chmurą</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Przywróć</string>
     <string name="CloudConfigSyncing">Synchronizacja...</string>
     <string name="CloudConfigAutoSync">Automatyczna synchronizacja</string>
-    <string name="CloudConfigAutoSyncDesc">Synchronizuj z chmurą automatycznie po wprowadzeniu zmian do N- Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Automatycznie synchronizuj z chmurą po wprowadzeniu zmian w Max-settings.</string>
     <string name="CloudConfigSyncFailed">Nie udało się zsynchronizować ustawień z chmurą.</string>
     <string name="CloudConfigRestoreFailed">Nie udało się przywrócić ustawień z chmury.</string>
     <string name="CopyCallback">Skopiuj dane wywołania zwrotnego</string>

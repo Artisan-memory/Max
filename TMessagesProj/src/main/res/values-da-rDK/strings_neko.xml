@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">Switch to @Cherry_gram</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Forbinder via IPv6</string>
     <string name="MessageMenu">Besked menu</string>
     <string name="HidePhone">Skjul mit telefonnummer</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Forbedre upload og download hastighed</string>
     <string name="mapDriftingFixForGoogleMaps">Fix Google Maps drivende i Kina</string>
     <string name="useOSMDroidMap">Brug OSMDroid-kort</string>
-    <string name="UnknownNekoSettingsOption">Der er ingen sådan N-Config mulighed.</string>
+    <string name="UnknownNekoSettingsOption">There is no such Max-settings option.</string>
     <string name="PasscodeNeeded">Du skal først aktivere adgangskodelås</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Vis i N-Config</string>
+    <string name="PasscodeShowInSettings">Show in Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Efter at have gemt dig kan du **KUN ** åbne denne side ved link:</string>
     <string name="PasscodeSet">Angiv adgangskode</string>
     <string name="PasscodeEdit">Skift adgangskode</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Ryd seneste chats</string>
     <string name="ClearRecentChatAlert">Vil du rydde dine seneste chats?</string>
     <string name="CloudConfig">Sky Indstillinger</string>
-    <string name="CloudConfigDesc">Gem din N-konfig til Telegram sky.</string>
+    <string name="CloudConfigDesc">Save your Max-settings to Telegram cloud.</string>
     <string name="CloudConfigSyncDate">Sidst synkroniseret: %s, cloud: %s</string>
     <string name="CloudConfigSyncDateNever">aldrig</string>
     <string name="CloudConfigSync">Synkroniser til sky</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Gendan</string>
     <string name="CloudConfigSyncing">Synkroniserer...</string>
     <string name="CloudConfigAutoSync">Automatisk synkronisering</string>
-    <string name="CloudConfigAutoSyncDesc">Synkronisér automatisk til cloud efter ændringer til N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to Max-settings.</string>
     <string name="CloudConfigSyncFailed">Kunne ikke synkronisere indstillinger til cloud.</string>
     <string name="CloudConfigRestoreFailed">Kunne ikke gendanne indstillinger fra cloud.</string>
     <string name="CopyCallback">Kopier Tilbagekaldsdata</string>

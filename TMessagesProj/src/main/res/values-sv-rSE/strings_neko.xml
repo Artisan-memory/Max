@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-Konfiguration</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Anslut med IPv6</string>
     <string name="MessageMenu">Meddelandemeny</string>
     <string name="HidePhone">Dölj mitt telefonnummer</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Förbättra uppladdning och hämtningshastighet</string>
     <string name="mapDriftingFixForGoogleMaps">Fixa Google Maps drivande i Kina</string>
     <string name="useOSMDroidMap">Använd OSMDroid-kartan</string>
-    <string name="UnknownNekoSettingsOption">Det finns inget sådant N-Config alternativ.</string>
+    <string name="UnknownNekoSettingsOption">There is no such Max-settings option.</string>
     <string name="PasscodeNeeded">Du måste aktivera lösenord lås först</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Visa i N-Config</string>
+    <string name="PasscodeShowInSettings">Show in Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Efter att du har gömt dig kan du **ENDAST** öppna denna sida med länk:</string>
     <string name="PasscodeSet">Ange lösenord</string>
     <string name="PasscodeEdit">Ändra lösenord</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Rensa senaste chattar</string>
     <string name="ClearRecentChatAlert">Vill du rensa dina senaste chattar?</string>
     <string name="CloudConfig">Moln inställningar</string>
-    <string name="CloudConfigDesc">Spara din N-Config till Telegram-molnet.</string>
+    <string name="CloudConfigDesc">Save your Max-settings to Telegram cloud.</string>
     <string name="CloudConfigSyncDate">Senast synkroniserad: %s, moln: %s</string>
     <string name="CloudConfigSyncDateNever">aldrig</string>
     <string name="CloudConfigSync">Synkronisera till molnet</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Återställ</string>
     <string name="CloudConfigSyncing">Synkroniserar...</string>
     <string name="CloudConfigAutoSync">Synkronisera automatiskt</string>
-    <string name="CloudConfigAutoSyncDesc">Synkronisera till molnet automatiskt efter ändringar i N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to Max-settings.</string>
     <string name="CloudConfigSyncFailed">Det gick inte att synkronisera inställningarna till molnet.</string>
     <string name="CloudConfigRestoreFailed">Det gick inte att återställa inställningarna från molnet.</string>
     <string name="CopyCallback">Kopiera Callback Data</string>

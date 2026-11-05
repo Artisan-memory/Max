@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="NekoSettings">N-konfigurasjon</string>
+    <string name="NekoSettings">Max-settings</string>
     <string name="IPv6">Tilkobling gjennom IPv6</string>
     <string name="MessageMenu">Meldingsmeny</string>
     <string name="HidePhone">Skjul mitt telefonnummer</string>
@@ -157,10 +157,10 @@
     <string name="enhancedFileLoader">Forbedre nedlastingshastighet</string>
     <string name="mapDriftingFixForGoogleMaps">Fiks Google Maps drifting i Kina</string>
     <string name="useOSMDroidMap">Bruk OSMDroid Map</string>
-    <string name="UnknownNekoSettingsOption">Det finnes ingen slike N-Config alternativer.</string>
+    <string name="UnknownNekoSettingsOption">There is no such Max-settings option.</string>
     <string name="PasscodeNeeded">Du må aktivere låsen med passord først</string>
     <string name="PasscodeNeko">Passcode</string>
-    <string name="PasscodeShowInSettings">Vis i N-konfigurasjon</string>
+    <string name="PasscodeShowInSettings">Show in Max-settings</string>
     <string name="PasscodeShowInSettingsAbout">Etter å ha gjemt kan du **KUN ** åpne denne siden med lenke:</string>
     <string name="PasscodeSet">Angi passord</string>
     <string name="PasscodeEdit">Endre pinkode</string>
@@ -204,7 +204,7 @@
     <string name="ClearRecentChats">Slett nylige sludringer</string>
     <string name="ClearRecentChatAlert">Vil du tømme dine siste chatter?</string>
     <string name="CloudConfig">Cloud innstillinger</string>
-    <string name="CloudConfigDesc">Lagre N-konfig til Telegram sky.</string>
+    <string name="CloudConfigDesc">Save your Max-settings to Telegram cloud.</string>
     <string name="CloudConfigSyncDate">Sist synkronisert: %s, skyen: %s</string>
     <string name="CloudConfigSyncDateNever">aldri</string>
     <string name="CloudConfigSync">Synkroniser til sky</string>
@@ -213,7 +213,7 @@
     <string name="CloudConfigRestoreShort">Gjenopprett</string>
     <string name="CloudConfigSyncing">Synkroniserer...</string>
     <string name="CloudConfigAutoSync">Autosynk</string>
-    <string name="CloudConfigAutoSyncDesc">Synkroniser i skyen automatisk etter endringer i N-Config.</string>
+    <string name="CloudConfigAutoSyncDesc">Sync to cloud automatically after making changes to Max-settings.</string>
     <string name="CloudConfigSyncFailed">Kunne ikke synkronisere innstillingene til skyen.</string>
     <string name="CloudConfigRestoreFailed">Gjenoppretting av innstillingene fra skyen mislyktes.</string>
     <string name="CopyCallback">Kopier tilbakeringingsdata</string>
