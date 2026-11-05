@@ -53,6 +53,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildConfig;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
@@ -101,9 +102,6 @@ import java.util.Objects;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.animator.ReplaceAnimator;
-import tw.nekomimi.nekogram.NekoConfig;
-import tw.nekomimi.nekogram.helpers.TypefaceHelper;
-import tw.nekomimi.nekogram.ui.components.AnimatedTitleView;
 
 @SuppressLint("ViewConstructor")
 public class DialogStoriesCell extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {
@@ -161,7 +159,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     LinearLayoutManager layoutManager;
     AnimatedTextView titleView;
     ActionBarAnimatedSubtitleOverlayContainer subtitleOverlayContainer;
-    AnimatedTitleView telegramLogoView;
+    ImageView telegramLogoView;
+    ImageView emojiStatusView;
     AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable statusDrawable;
     boolean drawCircleForce;
     ArrayList<Runnable> afterNextLayout = new ArrayList<>();
@@ -221,7 +220,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         recyclerListView.setClipChildren(false);
         miniItemsClickArea.setDelegate(this::onMiniListClicked);
         miniItemsClickArea.setLongPress(() -> {
-            if (!BuildConfig.DEBUG) {
+            if (!BuildVars.DEBUG_PRIVATE_VERSION) {
                 return;
             }
 
@@ -334,12 +333,23 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         titleView.setFocusableInTouchMode(true);
         addView(titleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
-        telegramLogoView = new AnimatedTitleView(context, TypefaceHelper.getTitleText(currentAccount), getTextLogoColor());
-        addView(telegramLogoView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        telegramLogoView = new ImageView(context);
+        telegramLogoView.setContentDescription(getString(R.string.AppName));
+        telegramLogoView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        telegramLogoView.setImageResource(R.drawable.nagram_logo_2);
+        telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
+        telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        telegramLogoView.setFocusableInTouchMode(true);
+        addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;
         statusDrawable.setCallback(this);
+
+        emojiStatusView = new ImageView(context);
+        emojiStatusView.setScaleType(ImageView.ScaleType.CENTER);
+        emojiStatusView.setImageDrawable(statusDrawable);
+        addView(emojiStatusView, LayoutHelper.createFrame(40, 40));
 
         subtitleOverlayContainer = new ActionBarAnimatedSubtitleOverlayContainer(context, null, ellipsizeSpanAnimator) {
             @Override
@@ -458,7 +468,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             return;
         }
         try {
-            if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         } catch (Exception ignored) {}
         if (cell.isSelf && !storiesController.hasSelfStories()) {
             if (!MessagesController.getInstance(currentAccount).storiesEnabled()) {
@@ -565,20 +575,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     private float overScrollCoef = 1f;
     private float collapsedSpringCoef = 0.95f;
     private float expandedSpringCoef = 0.9f;
-    private float rightSlidingProgress;
-    private boolean showLogoStatus = true;
 
     public float getOverScrollCoef() {
         return overScrollCoef;
-    }
-
-    public void setRightSlidingProgress(float progress) {
-        progress = MathUtils.clamp(progress, 0f, 1f);
-        if (rightSlidingProgress == progress) {
-            return;
-        }
-        rightSlidingProgress = progress;
-        checkUi_titleVisibility();
     }
 
     public void updateItems(boolean animated, boolean force) {
@@ -943,9 +942,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             titleView.setTranslationX(lastViewRight);
             titleView.getDrawable().setRightPadding(lastViewRight - dp(12) + actionBar.menu.getVisibleItemsMeasuredWidthWithAlpha() * progress);
 
-            offset = (telegramLogoView.getMeasuredHeight() - telegramLogoView.getTextHeight()) / 2f;
             telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
-            telegramLogoView.setTranslationY(bottomY + dp(14) - offset + AndroidUtilities.dp(FAKE_TOP_PADDING) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
+            telegramLogoView.setTranslationY(bottomY + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
+
+            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
+            emojiStatusView.setTranslationY(bottomY + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
             subtitleOverlayContainer.setTranslationY(bottomY + dp(15 + FAKE_TOP_PADDING + 4.333f + 8));
@@ -1086,7 +1087,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
                     public void onAnimationStart(Animator animation) {
                         super.onAnimationStart(animation);
                         try {
-                            if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                         } catch (Exception ignored) {}
                     }
                 });
@@ -1156,7 +1157,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         if (subtitleOverlayContainer != null) {
             subtitleOverlayContainer.updateColors();
         }
-        telegramLogoView.setTextColor(getTextLogoColor());
+        telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
         AndroidUtilities.forEachViews(recyclerListView, view -> {
             StoryCell cell = (StoryCell) view;
             cell.invalidate();
@@ -1356,16 +1357,6 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
     public void setActionBar(ActionBar actionBar) {
         this.actionBar = actionBar;
-    }
-
-    public void setLogoTitle(CharSequence title, boolean showStatus, boolean animated, boolean forward) {
-        showLogoStatus = showStatus;
-        Drawable rightDrawable = showStatus ? statusDrawable : null;
-        if (animated && isAttachedToWindow() && telegramLogoView.getAlpha() > 0) {
-            telegramLogoView.setTitleAnimatedX(title, rightDrawable, forward, 250);
-        } else {
-            telegramLogoView.setTitle(title, rightDrawable);
-        }
     }
 
     public float overscrollProgress() {
@@ -2197,10 +2188,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             statusDrawable.setParticles(false, animated);
         }
         statusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
-        if (showLogoStatus) {
-            telegramLogoView.setRightDrawable(statusDrawable);
-        }
-        telegramLogoView.invalidate();
+        emojiStatusView.invalidate();
     }
 
     private int getThemedColor(int key) {
@@ -2220,11 +2208,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
     private void checkUi_titleVisibility() {
         final float progress = MathUtils.clamp(Math.min(collapsedProgress, collapsedProgress2), 0, 1);
-        final float rightSlidingFactor = 1f - rightSlidingProgress;
         final float titleVisibility = animatorHasTitleText.getFloatValue();
         final float logoVisibility = 1f - titleVisibility;
-        final float titleAlpha = titleVisibility * progress * rightSlidingFactor;
-        final float logoAlpha = logoVisibility * progress * rightSlidingFactor;
+        final float titleAlpha = titleVisibility * progress;
+        final float logoAlpha = logoVisibility * progress;
 
         if (titleView != null) {
             titleView.setAlpha(titleAlpha);
@@ -2234,10 +2221,13 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             telegramLogoView.setAlpha(logoAlpha);
             telegramLogoView.setVisibility(logoAlpha > 0 ? VISIBLE : GONE);
         }
+        if (emojiStatusView != null) {
+            emojiStatusView.setAlpha(logoAlpha);
+            emojiStatusView.setVisibility(logoAlpha > 0 ? VISIBLE : GONE);
+        }
         if (subtitleOverlayContainer != null) {
-            final float subtitleAlpha = progress * rightSlidingFactor;
-            subtitleOverlayContainer.setAlpha(subtitleAlpha);
-            subtitleOverlayContainer.setVisibility(subtitleAlpha > 0 ? VISIBLE : GONE);
+            subtitleOverlayContainer.setAlpha(progress);
+            subtitleOverlayContainer.setVisibility(progress > 0 ? VISIBLE : GONE);
         }
     }
 }

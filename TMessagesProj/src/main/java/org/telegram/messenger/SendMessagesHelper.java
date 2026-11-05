@@ -51,10 +51,6 @@ import androidx.annotation.UiThread;
 import androidx.collection.LongSparseArray;
 import androidx.core.view.inputmethod.InputContentInfoCompat;
 
-import com.radolyn.ayugram.utils.AyuGhostPreferences;
-import com.radolyn.ayugram.utils.AyuGhostUtils;
-import com.radolyn.ayugram.utils.AyuState;
-
 import org.json.JSONObject;
 import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.messenger.support.SparseLongArray;
@@ -105,7 +101,6 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.Reactions.ReactionsUtils;
-import org.telegram.ui.ContentPreviewViewer;
 import org.telegram.ui.PaymentFormActivity;
 import org.telegram.ui.Stories.MessageMediaStoryFull;
 import org.telegram.ui.TwoStepVerificationActivity;
@@ -134,8 +129,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-import tw.nekomimi.nekogram.utils.StringUtils;
-import tw.nekomimi.nekogram.NekoConfig;
+import top.qwq2333.nullgram.utils.StringUtils;
 import xyz.nextalone.nagram.NaConfig;
 
 public class SendMessagesHelper extends BaseController implements NotificationCenter.NotificationCenterDelegate {
@@ -956,14 +950,14 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         }
     }
 
-    private static volatile SendMessagesHelper[] Instance = new SendMessagesHelper[UserConfig.MAX_ACCOUNT_COUNT];
+    private static SparseArray<SendMessagesHelper> Instance = new SparseArray<>();
     public static SendMessagesHelper getInstance(int num) {
-        SendMessagesHelper localInstance = Instance[num];
+        SendMessagesHelper localInstance = Instance.get(num);
         if (localInstance == null) {
             synchronized (SendMessagesHelper.class) {
-                localInstance = Instance[num];
+                localInstance = Instance.get(num);
                 if (localInstance == null) {
-                    Instance[num] = localInstance = new SendMessagesHelper(num);
+                    Instance.put(num, localInstance = new SendMessagesHelper(num));
                 }
             }
         }
@@ -1709,9 +1703,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             } else if (scheduled) {
                 mode = ChatActivity.MODE_SCHEDULED;
             }
-            for (int i = 0; i < messageIds.size(); i++) {
-                AyuState.permitDeleteMessage(dialogId, messageIds.get(i));
-            }
             getMessagesController().deleteMessages(messageIds, null, null, dialogId, topicId, false, mode);
         }
     }
@@ -1721,6 +1712,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             if (messageObject.isEditing()) {
                 editMessage(messageObject, null, null, null, null, null, null, true, messageObject.hasMediaSpoilers(), messageObject);
             }
+            return false;
+        }
+        if (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionGramTransfer) {
+            // A chat retry must never turn a wallet operation into messages.sendMessage
+            // or sign another transfer. Interrupted submissions need wallet-side resolution.
+            if (unsent) completeSendingGramTransfer(messageObject, null, false);
             return false;
         }
         if (messageObject.messageOwner.action instanceof TLRPC.TL_messageEncryptedAction) {
@@ -1862,6 +1859,158 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             arrayList.add(messageObject);
             sendMessage(arrayList, did, true, false, true, 0, 0, null, -1, payStars, monoForumPeerId, suggestionParams);
         }
+    }
+
+    /** Creates the chat placeholder; the wallet RPC remains owned by GramWallet. */
+    public MessageObject createSendingGramTransfer(TLRPC.User user, String address, long amount,
+                                                   String comment, boolean commentEncrypted, boolean commentEncryptedPreparing, long randomId) {
+        TLRPC.TL_messageService message = new TLRPC.TL_messageService();
+        message.local_id = message.id = getUserConfig().getNewMessageId();
+        message.random_id = randomId;
+        message.dialog_id = user.id;
+        message.out = true;
+        message.unread = true;
+        message.from_id = new TLRPC.TL_peerUser();
+        message.from_id.user_id = getUserConfig().getClientUserId();
+        message.flags |= 256;
+        message.peer_id = new TLRPC.TL_peerUser();
+        message.peer_id.user_id = user.id;
+        message.date = getConnectionsManager().getCurrentTime();
+        message.send_state = MessageObject.MESSAGE_SEND_STATE_SENDING;
+        TLRPC.TL_messageActionGramTransfer action = new TLRPC.TL_messageActionGramTransfer();
+        action.amount = amount;
+        action.peer_address = address;
+        action.transaction_id = "";
+        action.comment = comment;
+        action.comment_encrypted = commentEncrypted;
+        action.comment_encrypted_preparing = commentEncryptedPreparing;
+        message.action = action;
+        getUserConfig().saveConfig(false);
+
+        MessageObject object = new MessageObject(currentAccount, message, false, true);
+        object.wasJustSent = true;
+        ArrayList<TLRPC.Message> messages = new ArrayList<>();
+        messages.add(message);
+        getMessagesStorage().putMessages(messages, false, true, false, 0, 0, 0);
+        ArrayList<MessageObject> objects = new ArrayList<>();
+        objects.add(object);
+        getMessagesController().updateInterfaceWithMessages(user.id, objects, 0);
+        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+        putToSendingMessages(message, false);
+        return object;
+    }
+
+    public void updateSendingGramTransferComment(MessageObject object, String comment, boolean encrypted) {
+        if (object == null || !(object.messageOwner.action instanceof TLRPC.TL_messageActionGramTransfer)) return;
+        final TLRPC.TL_messageActionGramTransfer action = (TLRPC.TL_messageActionGramTransfer) object.messageOwner.action;
+        action.comment = comment;
+        action.comment_encrypted = encrypted;
+        action.comment_encrypted_preparing = false;
+        object.forceUpdate = true;
+        final ArrayList<TLRPC.Message> messages = new ArrayList<>();
+        messages.add(object.messageOwner);
+        getMessagesStorage().putMessages(messages, false, true, false, 0, 0, 0);
+        final ArrayList<MessageObject> objects = new ArrayList<>();
+        objects.add(object);
+        getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects, object.getDialogId(), objects);
+    }
+
+    public void completeSendingGramTransfer(MessageObject object, TLRPC.Updates updates, boolean success) {
+        if (object == null) return;
+        final long dialogId = object.getDialogId();
+        final long randomId = object.messageOwner.random_id;
+        int mappedId = 0;
+        TLRPC.Message serverMessage = null;
+        if (updates != null) {
+            for (TLRPC.Update update : updates.updates) {
+                if (update instanceof TL_update.TL_updateMessageID
+                        && ((TL_update.TL_updateMessageID) update).random_id == randomId) {
+                    mappedId = ((TL_update.TL_updateMessageID) update).id;
+                    break;
+                }
+            }
+            for (int i = 0; i < updates.updates.size(); ++i) {
+                TLRPC.Update update = updates.updates.get(i);
+                if (!(update instanceof TL_update.TL_updateNewMessage)) continue;
+                TL_update.TL_updateNewMessage newMessage = (TL_update.TL_updateNewMessage) update;
+                TLRPC.Message message = newMessage.message;
+                if (!(message.action instanceof TLRPC.TL_messageActionGramTransfer) || !message.out
+                        || DialogObject.getPeerDialogId(message.peer_id) != dialogId
+                        || mappedId != 0 && message.id != mappedId) continue;
+                serverMessage = message;
+                updates.updates.remove(i);
+                Utilities.stageQueue.postRunnable(() -> getMessagesController().processNewDifferenceParams(
+                        -1, newMessage.pts, -1, newMessage.pts_count));
+                break;
+            }
+            if (serverMessage != null) {
+                for (int i = updates.updates.size() - 1; i >= 0; --i) {
+                    TLRPC.Update update = updates.updates.get(i);
+                    if (update instanceof TL_update.TL_updateMessageID
+                            && ((TL_update.TL_updateMessageID) update).random_id == randomId) {
+                        updates.updates.remove(i);
+                    }
+                }
+            }
+        }
+
+        final int oldId = object.messageOwner.local_id < 0 ? object.messageOwner.local_id : object.getId();
+        if (serverMessage == null) {
+            if (object.getId() > 0) {
+                processSentMessage(oldId);
+                removeFromSendingMessages(oldId, false);
+                return;
+            }
+            if (!success && mappedId == 0) {
+                TLRPC.TL_messageService failed = new TLRPC.TL_messageService();
+                failed.id = oldId;
+                failed.dialog_id = dialogId;
+                getMessagesStorage().markMessageAsSendError(failed, 0);
+                object.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
+                object.forceUpdate = true;
+                getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, oldId);
+            } else {
+                getMessagesStorage().updateMessageStateAndId(randomId, dialogId, oldId, oldId,
+                        object.messageOwner.date, true, 0, 0);
+                object.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
+                object.forceUpdate = true;
+                getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByAck, oldId);
+            }
+            processSentMessage(oldId);
+            removeFromSendingMessages(oldId, false);
+            return;
+        }
+
+        final TLRPC.Message sentMessage = serverMessage;
+        sentMessage.dialog_id = dialogId;
+        // Storage prefers local_id over id; save under the remapped server ID.
+        sentMessage.local_id = 0;
+        sentMessage.send_state = MessageObject.MESSAGE_SEND_STATE_SENT;
+        Integer readMax = getMessagesController().dialogs_read_outbox_max.get(dialogId);
+        if (readMax == null) {
+            readMax = getMessagesStorage().getDialogReadMax(true, dialogId);
+            getMessagesController().dialogs_read_outbox_max.put(dialogId, readMax);
+        }
+        sentMessage.unread = readMax < sentMessage.id;
+        final ArrayList<TLRPC.Message> messages = new ArrayList<>();
+        messages.add(sentMessage);
+        getMessagesStorage().getStorageQueue().postRunnable(() -> {
+            // Always use the original negative ID, even if updateMessageID arrived first.
+            getMessagesStorage().updateMessageStateAndId(randomId, dialogId, oldId, sentMessage.id,
+                    sentMessage.date, false, 0, 0);
+            getMessagesStorage().putMessages(messages, true, false, false, 0, 0, 0);
+            AndroidUtilities.runOnUIThread(() -> {
+                final int visibleId = object.getId();
+                object.messageOwner = sentMessage;
+                object.forceUpdate = true;
+                getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer,
+                        visibleId, sentMessage.id, sentMessage, dialogId, 0L, 0, false);
+                getNotificationCenter().postNotificationName(NotificationCenter.messageReceivedByServer2,
+                        visibleId, sentMessage.id, sentMessage, dialogId, 0L, 0, false);
+                processSentMessage(oldId);
+                removeFromSendingMessages(oldId, false);
+            });
+        });
     }
 
     public void sendScreenshotMessage(TLRPC.User user, int messageId, TLRPC.Message resendMessage) {
@@ -2043,10 +2192,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     sendMessageParams.monoForumPeer = monoForumPeerId;
                     sendMessageParams.suggestionParams = suggestionParams;
                     sendMessageParams.caption = caption != null ? caption.toString() : null;
+                    sendMessageParams.entities = caption != null ? getMediaDataController().getEntities(new CharSequence[]{caption}, true) : null;
                     sendMessageParams.invert_media = invertMedia;
-                    sendMessageParams.hasMediaSpoilers = ContentPreviewViewer.nkbtn_hasMediaSpoilers;
                     sendMessage(sendMessageParams);
-                    ContentPreviewViewer.nkbtn_hasMediaSpoilers = false;
                 });
             });
         } else {
@@ -2176,7 +2324,16 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 if (msgObj.getId() <= 0 || msgObj.needDrawBluredPreview()) {
                     if (msgObj.type == MessageObject.TYPE_TEXT && !TextUtils.isEmpty(msgObj.messageText)) {
                         TLRPC.WebPage webPage = msgObj.messageOwner.media != null ? msgObj.messageOwner.media.webpage : null;
-                        final SendMessageParams params = SendMessageParams.of(msgObj.messageText.toString(), peer, null, replyToTopMsg, webPage, webPage != null, msgObj.messageOwner.entities, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false);
+
+                        var messageText = msgObj.messageText.toString();
+                        var entities = msgObj.messageOwner.entities;
+                        if (!msgObj.isForwarded() && NaConfig.INSTANCE.getEnablePanguOnSending().Bool()) {
+                            var pair = StringUtils.spacingText(messageText, msgObj.messageOwner.entities);
+                            messageText = pair.getFirst();
+                            entities = pair.getSecond();
+                        }
+
+                        final SendMessageParams params = SendMessageParams.of(messageText, peer, null, replyToTopMsg, webPage, webPage != null, msgObj.messageOwner.entities, null, null, notify, scheduleDate, scheduleRepeatPeriod, null, false);
                         params.suggestionParams = suggestionParams;
                         params.monoForumPeer = monoForumPeerId;
                         params.quick_reply_shortcut = msgObj.getQuickReplyName();
@@ -3875,13 +4032,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             req.flags |= 2;
             req.big = true;
         }
-        // --- Ghost Mode ---
-        if (req.msg_id != 0 && NekoConfig.markReadAfterSend.Bool() && !NekoConfig.sendReadMessagePackets.Bool()) {
-            if (!AyuGhostPreferences.getGhostModeReadExclusion(AyuGhostUtils.getDialogId(req.peer))) {
-                AyuGhostUtils.markReadOnServer(req.msg_id, req.peer, false);
-            }
-        }
-        // --- Ghost Mode ---
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (response != null) {
                 getMessagesController().processUpdates((TLRPC.Updates) response, false);
@@ -4286,8 +4436,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         });
     }
 
-    public void sendMessage(String message, long peer, MessageObject replyToMsg, MessageObject replyToTopMsg, TLRPC.WebPage webPage, boolean searchLinks, ArrayList<TLRPC.MessageEntity> entities, TLRPC.ReplyMarkup replyMarkup, HashMap<String, String> params, boolean notify, int scheduleDate, int scheduleRepeatPeriod, MessageObject.SendAnimationData sendAnimationData, boolean updateStickersOrder) {
-        sendMessage(SendMessageParams.of(message, null, null, null, null, null, null, null, null, null, peer, null, replyToMsg, replyToTopMsg, webPage, searchLinks, null, entities, replyMarkup, params, notify, scheduleDate, scheduleRepeatPeriod, 0, null, sendAnimationData, updateStickersOrder, false));
+    public void sendMessage(String message, long peer, MessageObject replyToMsg, MessageObject replyToTopMsg, TLRPC.WebPage webPage, boolean searchLinks, ArrayList<TLRPC.MessageEntity> entities, TLRPC.ReplyMarkup replyMarkup, HashMap<String, String> params, boolean notify, int scheduleDate, MessageObject.SendAnimationData sendAnimationData, boolean updateStickersOrder) {
+        sendMessage(SendMessageParams.of(message, null, null, null, null, null, null, null, null, null, peer, null, replyToMsg, replyToTopMsg, webPage, searchLinks, null, entities, replyMarkup, params, notify, scheduleDate, 0, 0, null, sendAnimationData, updateStickersOrder, false));
     }
 
     public void sendMessage(SendMessageParams sendMessageParams) {
@@ -4340,14 +4490,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         PollSendParams pollSendParams = sendMessageParams.pollSendParams;
         TL_iv.RichMessage richMessage = sendMessageParams.richMessage;
 
-        boolean canSendGames = sendMessageParams.canSendGames;
-        boolean canUsePangu = sendMessageParams.canUsePangu == null ? NaConfig.INSTANCE.getEnablePanguOnSending().Bool() : sendMessageParams.canUsePangu;
-
         if (sendMessageChatArguments.welcomeMessageChatId != 0) {
             peer = -sendMessageChatArguments.welcomeMessageChatId;
             user = null;
         }
 
+        boolean canSendGames = sendMessageParams.canSendGames;
+        boolean canUsePangu = sendMessageParams.canUsePangu == null ? NaConfig.INSTANCE.getEnablePanguOnSending().Bool() : sendMessageParams.canUsePangu;
         if (user != null && user.phone == null) {
             return;
         }
@@ -4434,7 +4583,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             fromPeer = getMessagesController().getPeer(ChatObject.getSendAsPeerId(chat, chatFull, true));
         }
 
-        if (BuildConfig.DEBUG) {
+        if (BuildVars.DEBUG_VERSION) {
             final TLRPC.Chat chat = sendToPeer != null ? getMessagesController().getChat(sendToPeer.channel_id) : null;
             final boolean needMonoForumPeer = ChatObject.isMonoForum(chat) && ChatObject.canManageMonoForum(currentAccount, chat);
             if (needMonoForumPeer != (sendMessageParams.monoForumPeer != 0)) {
@@ -10095,8 +10244,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     @UiThread
+    public static void prepareSendingPhoto(AccountInstance accountInstance, String imageFilePath, Uri imageUri, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, ChatActivity.ReplyQuote quote, CharSequence caption, ArrayList<TLRPC.MessageEntity> entities, ArrayList<TLRPC.InputDocument> stickers, InputContentInfoCompat inputContent, int ttl, MessageObject editingMessageObject, boolean notify, int scheduleDate) {
+        prepareSendingPhoto(accountInstance, imageFilePath, null, imageUri, dialogId, replyToMsg, replyToTopMsg, null, quote, entities, stickers, inputContent, ttl, editingMessageObject, null, notify, scheduleDate, 0,  false, caption, null, 0, 0);
+    }
+
+    @UiThread
     public static void prepareSendingPhoto(AccountInstance accountInstance, String imageFilePath, Uri imageUri, long dialogId, MessageObject replyToMsg, MessageObject replyToTopMsg, ChatActivity.ReplyQuote quote, CharSequence caption, ArrayList<TLRPC.MessageEntity> entities, ArrayList<TLRPC.InputDocument> stickers, InputContentInfoCompat inputContent, int ttl, MessageObject editingMessageObject, boolean notify, int scheduleDate, int mode, SendMessageChatArguments sendMessageChatArguments) {
-        prepareSendingPhoto(accountInstance, imageFilePath, null, imageUri, dialogId, replyToMsg, replyToTopMsg, null, null, entities, stickers, inputContent, ttl, editingMessageObject, null, notify, scheduleDate, 0, mode, false, caption, sendMessageChatArguments, 0, 0, 0, null);
+        prepareSendingPhoto(accountInstance, imageFilePath, null, imageUri, dialogId, replyToMsg, replyToTopMsg, null, quote, entities, stickers, inputContent, ttl, editingMessageObject, null, notify, scheduleDate, 0, mode, false, caption, sendMessageChatArguments, 0, 0, 0, null);
     }
 
     @UiThread
@@ -11902,7 +12056,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
         int selectedCompression = Math.round(DownloadController.getInstance(UserConfig.selectedAccount).getMaxVideoBitrate() / (100f / compressionsCount));
 
-        if (selectedCompression > compressionsCount) {
+        if (NaConfig.INSTANCE.getAlwaysSendVideosInHD().Bool() || selectedCompression > compressionsCount) {
             selectedCompression = compressionsCount;
         }
         boolean needCompress = false;
@@ -12204,7 +12358,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         public MessageObject replyToMsg;
         public MessageObject replyToTopMsg;
         public TLRPC.WebPage webPage;
-        public boolean searchLinks = !NekoConfig.disableLinkPreviewByDefault.Bool();
+        public boolean searchLinks = true;
         public MessageObject retryMessageObject;
         public ArrayList<TLRPC.MessageEntity> entities;
         public TLRPC.ReplyMarkup replyMarkup;

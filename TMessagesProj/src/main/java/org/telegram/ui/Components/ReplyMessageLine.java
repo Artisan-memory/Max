@@ -36,8 +36,6 @@ import org.telegram.ui.Cells.ChatMessageCell;
 
 import java.util.ArrayList;
 
-import xyz.nextalone.nagram.NaConfig;
-
 public class ReplyMessageLine {
 
     private final RectF rectF = new RectF();
@@ -146,7 +144,7 @@ public class ReplyMessageLine {
             wasColorId = colorId;
             wasMessageId = msgId;
         }
-        if (colorId >= 0 && colorId < 7) {
+        if (colorId < 7) {
             color1 = color2 = color3 = Theme.getColor(Theme.keys_avatar_nameInMessage[colorId], resourcesProvider);
             hasColor2 = hasColor3 = false;
             return;
@@ -361,9 +359,6 @@ public class ReplyMessageLine {
             } else {
                 colorId = 0;
             }
-            if (!NaConfig.INSTANCE.getPremiumItemCustomColorInReplies().Bool()) {
-                colorId = 0;
-            }
             resolveColor(messageObject, colorId, resourcesProvider);
             backgroundColor = Theme.multAlpha(color1, 0.10f);
             nameColor = color1;
@@ -414,9 +409,6 @@ public class ReplyMessageLine {
             } else {
                 colorId = 0;
             }
-            if (!NaConfig.INSTANCE.getPremiumItemCustomColorInReplies().Bool()) {
-                colorId = 0;
-            }
             resolveColor(messageObject.replyMessageObject, colorId, resourcesProvider);
             backgroundColor = Theme.multAlpha(color1, 0.10f);
             nameColor = color1;
@@ -452,9 +444,6 @@ public class ReplyMessageLine {
         }
         if ((type == TYPE_REPLY || type == TYPE_LINK || type == TYPE_CONTACT) && messageObject != null && messageObject.overrideLinkEmoji != -1) {
             emojiDocumentId = messageObject.overrideLinkEmoji;
-        }
-        if (!NaConfig.INSTANCE.getPremiumItemEmojiInReplies().Bool()) {
-            emojiDocumentId = 0;
         }
         if (emojiDocumentId != 0 && emoji == null && parentView != null) {
             emoji = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(parentView, false, dp(20), AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW_STATIC);

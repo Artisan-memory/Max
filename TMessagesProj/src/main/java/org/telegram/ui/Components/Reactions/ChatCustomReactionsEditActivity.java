@@ -96,7 +96,6 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
     private final HashMap<Long, AnimatedEmojiSpan> initialSelectedEmojis = new LinkedHashMap<>();
     private final List<TLRPC.TL_availableReaction> allAvailableReactions = new ArrayList<>();
     private boolean initialPaid;
-    private int initialSelectedType = -1;
 
     private final int maxReactionsCount = getMessagesController().boostsChannelLevelMax;
     private boolean emojiKeyboardVisible = false;
@@ -139,6 +138,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
                 checkMaxCustomReactions(false);
             }
         });
+        getNotificationCenter().addObserver(this, NotificationCenter.reactionsDidLoad);
         allAvailableReactions.addAll(getMediaDataController().getEnabledReactionsList());
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
         getNotificationCenter().addObserver(this, NotificationCenter.dialogDeleted);
@@ -461,7 +461,6 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
         }
         initialSelectedEmojis.putAll(selectedEmojisMap);
         initialPaid = paid;
-        initialSelectedType = selectedType;
 
         fragmentView = rootLayout;
         return rootLayout;
@@ -522,15 +521,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
                         AnimatedEmojiSpan span = createAnimatedEmojiSpan(document, documentId, editText.getFontMetricsInt());
                         span.cacheType = AnimatedEmojiDrawable.getCacheTypeForEnterView();
                         span.setAdded();
-                        Editable text = editText.getText();
-                        AnimatedEmojiSpan[] spans = text.getSpans(0, text.length(), AnimatedEmojiSpan.class);
-                        int insertionIndex = 0;
-                        for (AnimatedEmojiSpan existingSpan : spans) {
-                            if (text.getSpanStart(existingSpan) < selectionEnd) {
-                                insertionIndex++;
-                            }
-                        }
-                        selectedEmojisIds.add(MathUtils.clamp(insertionIndex, 0, selectedEmojisIds.size()), documentId);
+                        selectedEmojisIds.add(MathUtils.clamp(selectionEnd, 0, selectedEmojisIds.size()), documentId);
                         selectedEmojisMap.put(documentId, span);
                         spannable.setSpan(span, 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                         editText.getText().insert(selectionEnd, spannable);
@@ -706,17 +697,12 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
                 closeKeyboard();
                 actionButtonContainer.animate().setListener(null).cancel();
                 switchLayout.animate().setListener(null).cancel();
-                if (initialSelectedType == -1 || selectType == initialSelectedType) {
-                    actionButtonContainer.animate().alpha(0f).setDuration(350).setInterpolator(CubicBezierInterpolator.DEFAULT).setListener(new AnimatorListenerAdapter() {
-                        @Override
-                        public void onAnimationEnd(Animator animation) {
-                            actionButtonContainer.setVisibility(View.INVISIBLE);
-                        }
-                    }).start();
-                } else {
-                    actionButtonContainer.setVisibility(View.VISIBLE);
-                    actionButtonContainer.setAlpha(1f);
-                }
+                actionButtonContainer.animate().alpha(0f).setDuration(350).setInterpolator(CubicBezierInterpolator.DEFAULT).setListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        actionButtonContainer.setVisibility(View.INVISIBLE);
+                    }
+                }).start();
                 switchLayout.animate().alpha(0f).setDuration(350).setInterpolator(CubicBezierInterpolator.DEFAULT).setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
@@ -726,12 +712,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
                 }).start();
             } else {
                 switchLayout.setVisibility(View.INVISIBLE);
-                if (initialSelectedType == -1 || selectType == initialSelectedType) {
-                    actionButtonContainer.setVisibility(View.INVISIBLE);
-                } else {
-                    actionButtonContainer.setVisibility(View.VISIBLE);
-                    actionButtonContainer.setAlpha(1f);
-                }
+                actionButtonContainer.setVisibility(View.INVISIBLE);
             }
         }
     }
@@ -780,7 +761,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
     }
 
     private boolean checkChangesBeforeExit(boolean invoked) {
-        boolean hasChanges = selectedType != initialSelectedType || !selectedEmojisMap.keySet().equals(initialSelectedEmojis.keySet());
+        boolean hasChanges = !selectedEmojisMap.keySet().equals(initialSelectedEmojis.keySet());
         if (boostsStatus != null && boostsStatus.level < selectedCustomReactions) {
             hasChanges = false;
         }
@@ -892,11 +873,6 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
                 public void onAnimationEnd(Animator animation) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 512);
                     bottomDialogLayout.setVisibility(View.INVISIBLE);
-                    if (selectedType != SELECT_TYPE_NONE || paid) {
-                        actionButtonContainer.animate().setListener(null).cancel();
-                        actionButtonContainer.setVisibility(View.VISIBLE);
-                        actionButtonContainer.animate().alpha(1.0f).start();
-                    }
                     if (isClearFocusNotWorking()) {
                         switchLayout.setFocusableInTouchMode(false);
                     }

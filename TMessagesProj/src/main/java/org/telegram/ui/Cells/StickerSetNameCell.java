@@ -34,6 +34,7 @@ import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Components.ColorSpanUnderline;
+import org.telegram.ui.Components.EmojiTextView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
@@ -74,7 +75,7 @@ public class StickerSetNameCell extends FrameLayout {
         layout.setOrientation(LinearLayout.HORIZONTAL);
         layout.setGravity(Gravity.CENTER);
 
-        textView = new TextView(context);
+        textView = new EmojiTextView(context);
         textView.setTextColor(isGlassDesign ? getGlassIconColor(0.6f) : getThemedColor(Theme.key_chat_emojiPanelStickerSetName));
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         textView.setTypeface(AndroidUtilities.bold());
@@ -199,14 +200,6 @@ public class StickerSetNameCell extends FrameLayout {
         editView.setVisibility(View.VISIBLE);
         editView.setText(LocaleController.getString(R.string.EditPack));
         editView.setOnClickListener(whenClickedEdit);
-        editView.setOnLongClickListener(null);
-    }
-
-    public void setCreate(View.OnClickListener whenClickedEdit, View.OnLongClickListener whenLongClickedEdit) {
-        editView.setVisibility(View.VISIBLE);
-        editView.setText(LocaleController.getString(R.string.Create).toLowerCase());
-        editView.setOnClickListener(whenClickedEdit);
-        editView.setOnLongClickListener(whenLongClickedEdit);
     }
 
     public void setHeaderOnClick(View.OnClickListener listener) {

@@ -8,8 +8,6 @@
 
 package org.telegram.ui;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.content.Context;
 import android.content.DialogInterface;
 import android.text.TextUtils;
@@ -48,7 +46,6 @@ import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.LanguageCell;
 import org.telegram.ui.Cells.ShadowSectionCell;
-import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextRadioCell;
@@ -66,9 +63,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Timer;
-
-import tw.nekomimi.nekogram.settings.NekoTranslatorSettingsActivity;
-import xyz.nextalone.nagram.NaConfig;
 
 public class LanguageSelectActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
@@ -254,9 +248,6 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                         }
                     }
                     return;
-                } else if (view instanceof TextCell) {
-                    presentFragment(new NekoTranslatorSettingsActivity());
-                    return;
                 } else if (view instanceof TextSettingsCell) {
 //                    if (listAdapter.getItemViewType(position) == VIEW_TYPE_SETTINGS_2) {
 //                        final ArrayList<String> languages = new ArrayList<>();
@@ -343,24 +334,22 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                         });
                     }
 
-                    if (!NaConfig.INSTANCE.getKeepTranslatorPreferences().Bool()) {
-                        String langCode = localeInfo.pluralLangCode,
-                                prevLangCode = prevLocale.pluralLangCode;
-                        HashSet<String> selectedLanguages = RestrictedLanguagesSelectActivity.getRestrictedLanguages();
-                        HashSet<String> newSelectedLanguages = new HashSet<String>(selectedLanguages);
+                    String langCode = localeInfo.pluralLangCode,
+                            prevLangCode = prevLocale.pluralLangCode;
+                    HashSet<String> selectedLanguages = RestrictedLanguagesSelectActivity.getRestrictedLanguages();
+                    HashSet<String> newSelectedLanguages = new HashSet<String>(selectedLanguages);
 
-                        if (selectedLanguages.contains(prevLangCode) && !selectedLanguages.contains(langCode)) {
-                            newSelectedLanguages.removeIf(s -> s != null && s.equals(prevLangCode));
-                        }
-                        if (langCode != null && !"null".equals(langCode)) {
-                            newSelectedLanguages.add(langCode);
-                        }
-                        RestrictedLanguagesSelectActivity.updateRestrictedLanguages(newSelectedLanguages, false);
-                        MessagesController.getInstance(currentAccount).getTranslateController().checkRestrictedLanguagesUpdate();
-                        MessagesController.getInstance(currentAccount).getTranslateController().cleanup();
-
-                        TranslateController.invalidateSuggestedLanguageCodes();
+                    if (selectedLanguages.contains(prevLangCode) && !selectedLanguages.contains(langCode)) {
+                        newSelectedLanguages.removeIf(s -> s != null && s.equals(prevLangCode));
                     }
+                    if (langCode != null && !"null".equals(langCode)) {
+                        newSelectedLanguages.add(langCode);
+                    }
+                    RestrictedLanguagesSelectActivity.updateRestrictedLanguages(newSelectedLanguages, false);
+                    MessagesController.getInstance(currentAccount).getTranslateController().checkRestrictedLanguagesUpdate();
+                    MessagesController.getInstance(currentAccount).getTranslateController().cleanup();
+
+                    TranslateController.invalidateSuggestedLanguageCodes();
                 }
             } catch (Exception e) {
                 FileLog.e(e);
@@ -618,8 +607,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
             } else {
                 int count = 0;
                 count++;
-                count += 2;
-                /*if (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) {
+                if (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) {
                     count++;
                     if (getMessagesController().isTranslationsManualEnabled()) {
                         count++;
@@ -634,7 +622,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                     //if (!("system".equals(getMessagesController().translationsManualEnabled) && "system".equals(getMessagesController().translationsAutoEnabled))) {
                     //    count++;
                     //}
-                }*/
+                }
                 count++;
                 count += sortedLanguages.size();
                 if (!unofficialLanguages.isEmpty()) {
@@ -657,10 +645,6 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                     view = switchCell;
                     break;
                 case VIEW_TYPE_SETTINGS:
-                    TextCell textCell = new TextCell(mContext);
-                    textCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-                    view = textCell;
-                    break;
                 case VIEW_TYPE_SETTINGS_2:
                     TextSettingsCell settingsCell = new TextSettingsCell(mContext);
                     view = settingsCell;
@@ -731,7 +715,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                     if (!search)
                         position--;
                     ShadowSectionCell sectionCell = (ShadowSectionCell) holder.itemView;
-                    if (position == 2 || !unofficialLanguages.isEmpty() && position == unofficialLanguages.size()) {
+                    if (!unofficialLanguages.isEmpty() && position == unofficialLanguages.size()) {
                         sectionCell.setBackgroundDrawable(Theme.getThemedDrawableByKey(mContext, R.drawable.greydivider, Theme.key_windowBackgroundGrayShadow));
                     } else {
                         sectionCell.setBackgroundDrawable(Theme.getThemedDrawableByKey(mContext, R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow));
@@ -739,9 +723,9 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                     break;
                 }
                 case VIEW_TYPE_SETTINGS: {
-                    TextCell textCell = (TextCell) holder.itemView;
-                    textCell.setTextAndIcon(getString(R.string.TranslatorSettings), R.drawable.ic_translate, false);
-                    /*HashSet<String> langCodes = RestrictedLanguagesSelectActivity.getRestrictedLanguages();
+                    TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
+                    settingsCell.updateRTL();
+                    HashSet<String> langCodes = RestrictedLanguagesSelectActivity.getRestrictedLanguages();
                     final String doNotTranslateCellName = LocaleController.getString(R.string.DoNotTranslate);
                     String doNotTranslateCellValue = null;
                     try {
@@ -774,7 +758,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                     if (doNotTranslateCellValue == null) {
                         doNotTranslateCellValue = String.format(LocaleController.getPluralString("Languages", langCodes.size()), langCodes.size());
                     }
-                    settingsCell.setTextAndValue(doNotTranslateCellName, doNotTranslateCellValue, true, false/*translationModels != null);*/
+                    settingsCell.setTextAndValue(doNotTranslateCellName, doNotTranslateCellValue, true, false/*translationModels != null*/);
                     break;
                 }
                 case VIEW_TYPE_SETTINGS_2: {
@@ -828,7 +812,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
             if (search) {
                 return VIEW_TYPE_LANGUAGE;
             } else {
-                /*if (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) {
+                if (getMessagesController().isTranslationsManualEnabled() || getMessagesController().isTranslationsAutoEnabled()) {
                     settingsFromPosition = position - i;
                     if (i-- == 0) return VIEW_TYPE_HEADER;
                     if (getMessagesController().isTranslationsManualEnabled()) {
@@ -870,10 +854,7 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                 } else {
                     settingsFromPosition = -1;
                     settingsToPosition = -1;
-                }*/
-                if (i-- == 0) return VIEW_TYPE_HEADER;
-                if (i-- == 0) return VIEW_TYPE_SETTINGS;
-                if (i-- == 0) return VIEW_TYPE_SHADOW;
+                }
                 if (i-- == 0) return VIEW_TYPE_HEADER;
                 if (!unofficialLanguages.isEmpty() && (i == unofficialLanguages.size() || i == unofficialLanguages.size() + sortedLanguages.size() + 1) || unofficialLanguages.isEmpty() && i == sortedLanguages.size()) {
                     return VIEW_TYPE_SHADOW;

@@ -15,7 +15,6 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.os.Build;
-import android.text.TextUtils;
 import android.util.Pair;
 import android.util.SparseArray;
 
@@ -37,8 +36,9 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
-import tw.nekomimi.nekogram.filters.AyuFilter;
-import tw.nekomimi.nekogram.utils.AndroidUtil;
+import cn.hutool.core.util.StrUtil;
+import tw.nekomimi.nekogram.NekoConfig;
+import tw.nekomimi.nekogram.helpers.AyuFilter;
 
 public class DownloadController extends BaseController implements NotificationCenter.NotificationCenterDelegate {
 
@@ -245,15 +245,15 @@ public class DownloadController extends BaseController implements NotificationCe
     public int currentWifiPreset;
     public int currentRoamingPreset;
 
-    private static volatile DownloadController[] Instance = new DownloadController[UserConfig.MAX_ACCOUNT_COUNT];
+    private static SparseArray<DownloadController> Instance = new SparseArray<>();
 
     public static DownloadController getInstance(int num) {
-        DownloadController localInstance = Instance[num];
+        DownloadController localInstance = Instance.get(num);
         if (localInstance == null) {
             synchronized (DownloadController.class) {
-                localInstance = Instance[num];
+                localInstance = Instance.get(num);
                 if (localInstance == null) {
-                    Instance[num] = localInstance = new DownloadController(num);
+                    Instance.put(num, localInstance = new DownloadController(num));
                 }
             }
         }
@@ -263,9 +263,9 @@ public class DownloadController extends BaseController implements NotificationCe
     public DownloadController(int instance) {
         super(instance);
         SharedPreferences preferences = MessagesController.getMainSettings(currentAccount);
-        String defaultLow = "0_0_0_0_1048576_512000_512000_524288_0_0_1_1_50_0";
-        String defaultMedium = "13_13_13_13_1048576_10485760_1048576_524288_1_1_1_0_100_0";
-        String defaultHigh = "13_13_13_13_1048576_15728640_3145728_524288_1_1_1_0_100_0";
+        String defaultLow = "1_1_1_1_1048576_512000_512000_524288_0_0_1_1_50_0";
+        String defaultMedium = "13_13_13_13_1048576_10485760_1048576_524288_1_1_1_0_100_1";
+        String defaultHigh = "13_13_13_13_1048576_15728640_3145728_524288_1_1_1_0_100_1";
         lowPreset = new Preset(preferences.getString("preset0", defaultLow), defaultLow);
         lowPreset.preloadStories = false;
         mediumPreset = new Preset(preferences.getString("preset1", defaultMedium), defaultMedium);
@@ -613,8 +613,14 @@ public class DownloadController extends BaseController implements NotificationCe
 
     public boolean canDownloadMedia(MessageObject messageObject) {
         if (messageObject.getDocument() != null) {
-            if (AndroidUtil.isAutoDownloadDisabledFor(messageObject.getDocumentName()) || AyuFilter.isFiltered(messageObject, null)) {
-                return false;
+            String documentName = messageObject.getDocument().file_name;
+            if (StrUtil.isNotBlank(documentName)) {
+                if ((NekoConfig.disableAutoDownloadingWin32Executable.Bool() &&
+                        documentName.toLowerCase().matches(".*\\.(cmd|bat|com|exe|lnk|msi|ps1|reg|vb|vbe|vbs|vbscript)")
+                ) || (NekoConfig.disableAutoDownloadingArchive.Bool() &&
+                        documentName.toLowerCase().matches(".*\\.(apk|zip|7z|tar|gz|zst|iso|xz|lha|lzh)")
+                )
+                ) return false;
             }
         }
         if (messageObject.type == MessageObject.TYPE_STORY) {
@@ -674,11 +680,6 @@ public class DownloadController extends BaseController implements NotificationCe
         }
         if (messageObject.isHiddenSensitive())
             return 0;
-        if (messageObject.getDocument() != null) {
-            if (AndroidUtil.isAutoDownloadDisabledFor(messageObject.getDocumentName()) || AyuFilter.isFiltered(messageObject, null)) {
-                return 0;
-            }
-        }
         return canDownloadMediaInternal(messageObject);
     }
 
@@ -878,9 +879,14 @@ public class DownloadController extends BaseController implements NotificationCe
             return canPreloadStories() ? 2 : 0;
         }
 
-        if (AyuFilter.isFiltered(new MessageObject(currentAccount, message, false, false), null)) {
+        // --- AyuGram hook
+
+        var isFiltered = AyuFilter.isFiltered(new MessageObject(currentAccount, message, false, false), null);
+        if (isFiltered) {
             return 0;
         }
+
+        // --- AyuGram hook
 
         int type;
         boolean isVideo;
@@ -1263,14 +1269,15 @@ public class DownloadController extends BaseController implements NotificationCe
     }
 
     public void addLoadingFileObserver(String fileName, MessageObject messageObject, FileDownloadProgressListener observer) {
-        if (TextUtils.isEmpty(fileName)) {
-            return;
-        }
         if (listenerInProgress) {
             addLaterArray.put(fileName, observer);
             return;
         }
         removeLoadingFileObserver(observer);
+
+        if (fileName == null) {
+            return;
+        }
 
         ArrayList<WeakReference<FileDownloadProgressListener>> arrayList = loadingFileObservers.get(fileName);
         if (arrayList == null) {
@@ -1512,8 +1519,8 @@ public class DownloadController extends BaseController implements NotificationCe
                         state.bindByteBuffer(1, data);
                         state.bindInteger(2, parentObject.getDocument().dc_id);
                         state.bindLong(3, parentObject.getDocument().id);
-                        state.bindLong(4, System.currentTimeMillis());
                         state.bindInteger(4, 0);
+                        state.bindLong(5, System.currentTimeMillis());
 
                         state.step();
                         state.dispose();
@@ -1559,40 +1566,7 @@ public class DownloadController extends BaseController implements NotificationCe
                     try {
                         String req = String.format(Locale.ENGLISH, "UPDATE downloading_documents SET state = 1, date = %d WHERE hash = %d AND id = %d", System.currentTimeMillis(), parentObject.getDocument().dc_id,  parentObject.getDocument().id);
                         getMessagesStorage().getDatabase().executeFast(req).stepThis().dispose();
-                        SQLiteCursor cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT COUNT(*) FROM downloading_documents WHERE state = 1");
-                        int count = 0;
-                        if (cursor.next()) {
-                            count = cursor.intValue(0);
-                        }
-                        cursor.dispose();
-
-                        cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT state FROM downloading_documents WHERE state = 1");
-                        if (cursor.next()) {
-                            int state = cursor.intValue(0);
-                        }
-                        cursor.dispose();
-
-                        int limitDownloadsDocuments = 100;
-                        if (count > limitDownloadsDocuments) {
-                            cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT hash, id FROM downloading_documents WHERE state = 1 ORDER BY date ASC LIMIT " + (limitDownloadsDocuments - count));
-                            ArrayList<DownloadingDocumentEntry> entriesToRemove = new ArrayList<>();
-                            while (cursor.next()) {
-                                DownloadingDocumentEntry entry = new DownloadingDocumentEntry();
-                                entry.hash = cursor.intValue(0);
-                                entry.id = cursor.longValue(1);
-                                entriesToRemove.add(entry);
-                            }
-                            cursor.dispose();
-
-                            SQLitePreparedStatement state = getMessagesStorage().getDatabase().executeFast("DELETE FROM downloading_documents WHERE hash = ? AND id = ?");
-                            for (int i = 0; i < entriesToRemove.size(); i++) {
-                                state.requery();
-                                state.bindInteger(1, entriesToRemove.get(i).hash);
-                                state.bindLong(2, entriesToRemove.get(i).id);
-                                state.step();
-                            }
-                            state.dispose();
-                        }
+                        getMessagesStorage().getDatabase().executeFast("DELETE FROM downloading_documents WHERE state = 1 AND rowid NOT IN (SELECT rowid FROM downloading_documents WHERE state = 1 ORDER BY date DESC LIMIT 100)").stepThis().dispose();
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
@@ -1621,7 +1595,7 @@ public class DownloadController extends BaseController implements NotificationCe
             }
             if (removed) {
                 getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
-                if (reason == 0 && !parentObject.isAyuDeleted()) {
+                if (reason == 0) {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.formatString("MessageNotFound", R.string.MessageNotFound));
                 } else if (reason == -1) {
                     LaunchActivity.checkFreeDiscSpaceStatic(2);
@@ -1673,17 +1647,13 @@ public class DownloadController extends BaseController implements NotificationCe
         return unviewedDownloads.size() > 0;
     }
 
-    private class DownloadingDocumentEntry {
-        long id;
-        int hash;
-    }
-
     public void loadDownloadingFiles() {
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             ArrayList<MessageObject> downloadingMessages = new ArrayList<>();
             ArrayList<MessageObject> recentlyDownloadedMessages = new ArrayList<>();
             ArrayList<MessageObject> newMessages = new ArrayList<>();
             try {
+                getMessagesStorage().getDatabase().executeFast("DELETE FROM downloading_documents WHERE state = 1 AND rowid NOT IN (SELECT rowid FROM downloading_documents WHERE state = 1 ORDER BY date DESC LIMIT 100)").stepThis().dispose();
                 SQLiteCursor cursor2 = getMessagesStorage().getDatabase().queryFinalized("SELECT data, state FROM downloading_documents ORDER BY date DESC");
                 while (cursor2.next()) {
                     NativeByteBuffer data = cursor2.byteBufferValue(0);

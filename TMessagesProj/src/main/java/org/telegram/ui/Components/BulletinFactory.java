@@ -19,6 +19,8 @@ import android.text.style.ClickableSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.ViewGroup;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -91,7 +93,7 @@ public final class BulletinFactory {
     }
 
     public Bulletin makeForError(TLRPC.TL_error error) {
-        if (!LaunchActivity.isActive) return new Bulletin.EmptyBulletin();
+        if (!LaunchActivity.isActive()) return new Bulletin.EmptyBulletin();
         if (error == null) {
             return createErrorBulletin(LocaleController.formatString(R.string.UnknownError));
         } else {
@@ -103,7 +105,7 @@ public final class BulletinFactory {
         showForError(error, false);
     }
     public void showForError(TLRPC.TL_error error, boolean top) {
-        if (!LaunchActivity.isActive) return;
+        if (!LaunchActivity.isActive()) return;
         if (error == null) {
             Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownError));
             b.hideAfterBottomSheet = false;
@@ -118,7 +120,7 @@ public final class BulletinFactory {
         showForError(errorCode, false);
     }
     public void showForError(String errorCode, boolean top) {
-        if (!LaunchActivity.isActive) return;
+        if (!LaunchActivity.isActive()) return;
         if (TextUtils.isEmpty(errorCode)) {
             Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownError));
             b.hideAfterBottomSheet = false;
@@ -129,9 +131,36 @@ public final class BulletinFactory {
             b.show(top);
         }
     }
+    public void showForError(Throwable error) {
+        showForError(error, false);
+    }
+    public void showForError(Throwable error, boolean top) {
+        if (!LaunchActivity.isActive()) return;
+        final String errorText = error == null ? "null" : error.getLocalizedMessage();
+        Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, errorText));
+        b.hideAfterBottomSheet = false;
+        b.show(top);
+    }
+
+
+    public static void showError(String error) {
+        if (!LaunchActivity.isActive()) return;
+        global().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error)).show();
+    }
+    public static void showError(String error, FrameLayout topContainer, Theme.ResourcesProvider resourcesProvider) {
+        if (!LaunchActivity.isActive()) return;
+        if (topContainer == null) {
+            showError(error);
+            return;
+        }
+        Bulletin bulletin = of(topContainer, resourcesProvider)
+                .createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error));
+        bulletin.hideAfterBottomSheet = false;
+        bulletin.show();
+    }
 
     public static void showError(TLRPC.TL_error error) {
-        if (!LaunchActivity.isActive) return;
+        if (!LaunchActivity.isActive()) return;
         if (error != null && error.code == 406) return;
         global().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text)).show();
     }
@@ -1303,7 +1332,9 @@ public final class BulletinFactory {
         layout.textView.setText(text);
         if (hapticDelay > 0) {
             layout.postDelayed(() -> {
-                if (!NekoConfig.disableVibration.Bool()) layout.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                if (!NekoConfig.disableVibration.Bool()) {
+                    layout.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                }
             }, hapticDelay);
         }
         return Bulletin.make(containerLayout, layout, Bulletin.DURATION_SHORT);
@@ -1448,7 +1479,9 @@ public final class BulletinFactory {
 
         if (hapticDelay > 0) {
             layout.postDelayed(() -> {
-                if (!NekoConfig.disableVibration.Bool()) layout.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                if (!NekoConfig.disableVibration.Bool()) {
+                    layout.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                }
             }, hapticDelay);
         }
 

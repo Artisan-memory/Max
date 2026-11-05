@@ -349,29 +349,17 @@ public class EmojiThemes {
             final ITheme iTheme = getITheme(index);
             final TLRPC.TL_theme tlTheme = getTlTheme(index);
             Theme.ThemeInfo baseTheme;
-            final TLRPC.ThemeSettings settings = iTheme != null ? iTheme.getThemeSettings(settingsIndex) : null;
-            final String baseThemeKey = Theme.getBaseThemeKey(settings);
             if (iTheme != null) {
-                baseTheme = Theme.getTheme(baseThemeKey);
+                baseTheme = Theme.getTheme(Theme.getBaseThemeKey(iTheme.getThemeSettings(settingsIndex)));
             } else {
                 baseTheme = Theme.getTheme("Blue");
             }
-            if (baseTheme == null) {
-                if ("Night".equals(baseThemeKey) || "Dark Blue".equals(baseThemeKey)) {
-                    baseTheme = Theme.getTheme("Dark Blue");
-                } else if ("Blue".equals(baseThemeKey) || "Day".equals(baseThemeKey) || "Arctic Blue".equals(baseThemeKey)) {
-                    baseTheme = Theme.getTheme("Blue");
-                }
-                if (baseTheme == null) {
-                    baseTheme = Theme.getTheme("Blue");
-                }
-            }
             if (baseTheme != null) {
                 themeInfo = new Theme.ThemeInfo(baseTheme);
-                if (iTheme != null && settings != null) {
+                if (iTheme != null) {
                     accent = themeInfo.createNewAccent(
                         iTheme.getThemeId(),
-                        settings,
+                        iTheme.getThemeSettings(settingsIndex),
                         tlTheme,
                         currentAccount,
                         true
@@ -707,9 +695,6 @@ public class EmojiThemes {
                 continue;
             }
             SparseIntArray colorsMap = getPreviewColors(currentAccount, i);
-            if (colorsMap == null) {
-                colorsMap = new SparseIntArray();
-            }
             items.get(i).inBubbleColor = getOrDefault(colorsMap, Theme.key_chat_inBubble);
             items.get(i).outBubbleColor = getOrDefault(colorsMap, Theme.key_chat_outBubble);
             items.get(i).outLineColor = getOrDefault(colorsMap, Theme.key_featuredStickers_addButton);

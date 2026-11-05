@@ -580,7 +580,7 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
                     }
                     if (chatType == ChatObject.CHAT_TYPE_CHAT && selectedContacts.size() == getMessagesController().maxGroupCount) {
                         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-                        builder.setTitle(getString(R.string.NagramX));
+                        builder.setTitle(getString(R.string.AppName));
                         builder.setMessage(getString(R.string.SoftUserLimitAlert));
                         builder.setPositiveButton(getString(R.string.OK), null);
                         showDialog(builder.create());
@@ -1574,7 +1574,7 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
 
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
-            if (holder.getItemViewType() == 0) return false;
+            if (holder.getItemViewType() == 0 || holder.getItemViewType() == 3) return false;
             if (ignoreUsers != null && holder.itemView instanceof GroupCreateUserCell) {
                 GroupCreateUserCell cell = (GroupCreateUserCell) holder.itemView;
                 Object object = cell.getObject();

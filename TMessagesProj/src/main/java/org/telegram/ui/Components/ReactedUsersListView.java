@@ -17,13 +17,10 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.radolyn.ayugram.utils.LastSeenHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
-import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -36,8 +33,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-
-import tw.nekomimi.nekogram.filters.ReactionFilter;
 
 public class ReactedUsersListView extends FrameLayout {
 
@@ -210,9 +205,6 @@ public class ReactedUsersListView extends FrameLayout {
     public ReactedUsersListView setSeenUsers(List<ReactedHeaderView.UserSeen> users) {
         if (userReactions != null && !userReactions.isEmpty()) {
             for (ReactedHeaderView.UserSeen p : users) {
-                if (p == null || ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), p.dialogId)) {
-                    continue;
-                }
                 TLObject user = p.user;
                 if (user != null && p.date > 0) {
                     for (int i = 0; i < userReactions.size(); ++i) {
@@ -228,9 +220,6 @@ public class ReactedUsersListView extends FrameLayout {
         }
         List<TLRPC.TL_messagePeerReaction> nr = new ArrayList<>(users.size());
         for (ReactedHeaderView.UserSeen p : users) {
-            if (p == null || ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), p.dialogId)) {
-                continue;
-            }
             ArrayList<TLRPC.MessagePeerReaction> userReactions = peerReactionMap.get(p.dialogId);
             if (userReactions != null) {
                continue;
@@ -291,16 +280,11 @@ public class ReactedUsersListView extends FrameLayout {
                     TLRPC.TL_messages_messageReactionsList res = (TLRPC.TL_messages_messageReactionsList) response;
                     MessagesController.getInstance(currentAccount).putUsers(res.users, false);
                     MessagesController.getInstance(currentAccount).putChats(res.chats, false);
-                    LastSeenHelper.saveLastSeenFromPeerReactions(res.reactions, UserConfig.getInstance(currentAccount).getClientUserId());
 
                     HashSet<ReactionsLayoutInBubble.VisibleReaction> visibleCustomEmojiReactions = new HashSet<>();
                     for (int i = 0; i < res.reactions.size(); i++) {
-                        var reaction = res.reactions.get(i);
-                        if (reaction != null && ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), MessageObject.getPeerId(reaction.peer_id))) {
-                            continue;
-                        }
-                        userReactions.add(reaction);
-                        long peerId = MessageObject.getPeerId(reaction.peer_id);
+                        userReactions.add(res.reactions.get(i));
+                        long peerId = MessageObject.getPeerId(res.reactions.get(i).peer_id);
                         ArrayList<TLRPC.MessagePeerReaction> currentUserReactions = peerReactionMap.get(peerId);
                         if (currentUserReactions == null) {
                             currentUserReactions = new ArrayList<>();
@@ -313,21 +297,12 @@ public class ReactedUsersListView extends FrameLayout {
                         }
 
 
-                        ReactionsLayoutInBubble.VisibleReaction visibleReaction = ReactionsLayoutInBubble.VisibleReaction.fromTL(reaction.reaction);
+                        ReactionsLayoutInBubble.VisibleReaction visibleReaction = ReactionsLayoutInBubble.VisibleReaction.fromTL(res.reactions.get(i).reaction);
                         if (visibleReaction.documentId != 0) {
                             visibleCustomEmojiReactions.add(visibleReaction);
                         }
-                        currentUserReactions.add(reaction);
+                        currentUserReactions.add(res.reactions.get(i));
                         peerReactionMap.put(peerId, currentUserReactions);
-                    }
-
-                    offset = res.next_offset;
-                    if (offset == null)
-                        canLoadMore = false;
-                    if (userReactions.size() < VISIBLE_ITEMS && canLoadMore && !res.reactions.isEmpty() && ReactionFilter.shouldFilter(currentAccount, message.getDialogId())) {
-                        isLoading = false;
-                        load();
-                        return;
                     }
 
                     if (filter == null) {
@@ -360,6 +335,9 @@ public class ReactedUsersListView extends FrameLayout {
 
                         isLoaded = true;
                     }
+                    offset = res.next_offset;
+                    if (offset == null)
+                        canLoadMore = false;
                     isLoading = false;
                 } else {
                     isLoading = false;

@@ -16,8 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.util.Consumer;
 
-import com.radolyn.ayugram.utils.LastSeenHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ImageLocation;
@@ -26,7 +24,6 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -35,8 +32,6 @@ import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import tw.nekomimi.nekogram.filters.ReactionFilter;
 
 public class ReactedHeaderView extends FrameLayout {
     private FlickerLoadingView flickerLoadingView;
@@ -144,23 +139,21 @@ public class ReactedHeaderView extends FrameLayout {
                         for (Object obj : v.objects) {
                             if (obj instanceof Long) {
                                 long l = (long) obj;
-                                if (fromId != l && !ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), l)) {
+                                if (fromId != l) {
                                     usersToRequest.add(l);
                                     dates.add(0);
                                 }
                             } else if (obj instanceof TLRPC.TL_readParticipantDate) {
                                 long userId = ((TLRPC.TL_readParticipantDate) obj).user_id;
                                 int date = ((TLRPC.TL_readParticipantDate) obj).date;
-                                if (fromId != userId && !ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), userId)) {
+                                if (fromId != userId) {
                                     usersToRequest.add(userId);
                                     dates.add(date);
                                 }
                             }
                         }
-                        if (fromId != 0 && !ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), fromId)) {
-                            usersToRequest.add(fromId);
-                            dates.add(0);
-                        }
+                        usersToRequest.add(fromId);
+                        dates.add(0);
 
                         List<UserSeen> usersRes = new ArrayList<>();
                         Runnable callback = () -> {
@@ -239,23 +232,8 @@ public class ReactedHeaderView extends FrameLayout {
         ConnectionsManager.getInstance(currentAccount).sendRequest(getList, (response, error) -> {
             if (response instanceof TLRPC.TL_messages_messageReactionsList) {
                 TLRPC.TL_messages_messageReactionsList list = (TLRPC.TL_messages_messageReactionsList) response;
-                final int c;
-                final ArrayList<TLRPC.MessagePeerReaction> visibleReactions;
-                final ArrayList<TLRPC.ReactionCount> visibleReactionCounts;
-                if (!ReactionFilter.shouldFilter(currentAccount, message.getDialogId())) {
-                    c = list.count;
-                    visibleReactions = list.reactions;
-                    visibleReactionCounts = message.messageOwner.reactions == null ? null : message.messageOwner.reactions.results;
-                } else {
-                    visibleReactions = ReactionFilter.getPeerReactions(currentAccount, message.getDialogId(), list.reactions);
-                    int hiddenCount = list.reactions.size() - visibleReactions.size();
-                    var result = ReactionFilter.getReactionCountResult(currentAccount, message.getDialogId(), message.messageOwner.reactions);
-                    visibleReactionCounts = result.counts();
-                    int visibleReactionsCount = result.totalCount();
-                    boolean useServerVisibleCount = visibleReactionsCount == 0 && (message.messageOwner.reactions == null || message.messageOwner.reactions.results == null || message.messageOwner.reactions.results.isEmpty());
-                    c = useServerVisibleCount ? Math.max(0, list.count - hiddenCount) : visibleReactionsCount;
-                }
-                LastSeenHelper.saveLastSeenFromPeerReactions(list.reactions, UserConfig.getInstance(currentAccount).getClientUserId());
+                int c = list.count;
+                int ic = list.users.size();
                 post(() -> {
                     String str;
                     if (seenUsers.isEmpty() || seenUsers.size() < c) {
@@ -276,9 +254,9 @@ public class ReactedHeaderView extends FrameLayout {
                     }
                     titleView.setText(str);
                     boolean showIcon = true;
-                    if (visibleReactionCounts != null && visibleReactionCounts.size() == 1 && !visibleReactions.isEmpty()) {
+                    if (message.messageOwner.reactions != null && message.messageOwner.reactions.results.size() == 1 && !list.reactions.isEmpty()) {
                         for (TLRPC.TL_availableReaction r : MediaDataController.getInstance(currentAccount).getReactionsList()) {
-                            if (r.reaction.equals(visibleReactions.get(0).reaction)) {
+                            if (r.reaction.equals(list.reactions.get(0).reaction)) {
                                 reactView.setImage(ImageLocation.getForDocument(r.center_icon), "40_40_lastreactframe", "webp", null, r);
                                 reactView.setVisibility(VISIBLE);
                                 reactView.setAlpha(0);
@@ -295,7 +273,7 @@ public class ReactedHeaderView extends FrameLayout {
                         iconView.animate().alpha(1f).start();
                     }
                     for (TLRPC.User u : list.users) {
-                        if (message.messageOwner.from_id != null && u.id != message.messageOwner.from_id.user_id && !ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), u.id)) {
+                        if (message.messageOwner.from_id != null && u.id != message.messageOwner.from_id.user_id) {
                             boolean hasSame = false;
                             for (int i = 0; i < users.size(); i++) {
                                 if (users.get(i).dialogId == u.id) {
@@ -309,11 +287,10 @@ public class ReactedHeaderView extends FrameLayout {
                         }
                     }
                     for (TLRPC.Chat u : list.chats) {
-                        long peerId = -u.id;
-                        if (message.messageOwner.from_id != null && u.id != message.messageOwner.from_id.user_id && !ReactionFilter.isBlockedPeer(currentAccount, message.getDialogId(), peerId)) {
+                        if (message.messageOwner.from_id != null && u.id != message.messageOwner.from_id.user_id) {
                             boolean hasSame = false;
                             for (int i = 0; i < users.size(); i++) {
-                                if (users.get(i).dialogId == peerId) {
+                                if (users.get(i).dialogId == -u.id) {
                                     hasSame = true;
                                     break;
                                 }

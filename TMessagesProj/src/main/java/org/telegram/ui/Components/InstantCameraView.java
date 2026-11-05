@@ -49,6 +49,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -67,7 +68,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 
-import com.google.android.exoplayer2.ExoPlayer;
+import androidx.media3.exoplayer.ExoPlayer;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -80,7 +81,6 @@ import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
-import tw.nekomimi.nekogram.voice.VoiceChanger;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -127,10 +127,9 @@ import javax.microedition.khronos.egl.EGLDisplay;
 import javax.microedition.khronos.egl.EGLSurface;
 
 import tw.nekomimi.nekogram.NekoConfig;
-import xyz.nextalone.nagram.NaConfig;
 
 @SuppressLint("ViewConstructor")
-public class InstantCameraView extends FrameLayout implements NotificationCenter.NotificationCenterDelegate {
+public class InstantCameraView extends InstantCameraViewBase implements NotificationCenter.NotificationCenterDelegate {
 
     public boolean WRITE_TO_FILE_IN_BACKGROUND;
 
@@ -148,7 +147,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
     private float progress;
     private CameraInfo selectedCamera;
     private boolean isFrontface = true;
-    private boolean initialCameraFront = true;
     private volatile boolean cameraReady;
     private AnimatorSet muteAnimation;
     private TLRPC.InputFile file;
@@ -193,6 +191,11 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
     private Camera2Session[] camera2Sessions = new Camera2Session[2];
     private Camera2Session camera2SessionCurrent;
     private boolean needDrawFlickerStub;
+    private volatile long legacyCameraSwitchStartedNs;
+    private volatile int legacyCameraSwitchSequence;
+    private volatile int legacyCameraSwitchTargetSurface;
+    private volatile boolean legacyCameraSwitchAwaitingFrame;
+    private volatile String legacyCameraSwitchPath;
 
     private boolean isCameraSessionInitiated() {
         if (useCamera2) {
@@ -242,7 +245,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
     public boolean opened;
 
     float pinchStartDistance;
-    float pinchStartZoom;
 
     float pinchScale;
 
@@ -265,8 +267,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
 
     private final LinearLayout buttonsLayout;
     private final int buttonsSizePx;
-    private final ZoomControlView zoomControlView;
-    private float lockedZoom;
 
 
     @SuppressLint("ClickableViewAccessibility")
@@ -324,11 +324,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
 
         addView(cameraContainer, new LayoutParams(AndroidUtilities.roundPlayingMessageSize, AndroidUtilities.roundPlayingMessageSize, Gravity.CENTER));
         addView(flashViews.foregroundView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-
-        zoomControlView = new ZoomControlView(context);
-        zoomControlView.setAlpha(0.0f);
-        zoomControlView.setDelegate(this::setLockedZoom);
-        addView(zoomControlView, new LayoutParams(LayoutHelper.MATCH_PARENT, dp(50), Gravity.CENTER));
 
 
         buttonsLayout = new LinearLayout(context);
@@ -465,8 +460,8 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         }
 
         if (useCamera2) {
-            if (camera2Sessions[!initialCameraFront ? 0 : 1] != null) {
-                camera2Sessions[!initialCameraFront ? 0 : 1].setFlash(flashing && !isFrontface && recording);
+            if (camera2Sessions[1] != null) {
+                camera2Sessions[1].setFlash(flashing && !isFrontface && recording);
             }
         } else {
             if (cameraSession != null) {
@@ -484,7 +479,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             flashButton.setContentDescription(LocaleController.getString(flashing ? R.string.AccDescrCameraFlashOff : R.string.AccDescrCameraFlashOn));
             if (!flashing) {
                 if (flashOnDrawable == null) {
-                    flashOnDrawable = new RLottieDrawable(R.raw.roundcamera_flash_on, "roundcamera_flash_on", buttonsSizePx, buttonsSizePx);
+                    flashOnDrawable = new RLottieDrawable(R.raw.roundcamera_flash_on, buttonsSizePx, buttonsSizePx);
                     flashOnDrawable.setCallback(flashButton);
                 }
                 flashButton.setImageDrawable(flashOnDrawable);
@@ -496,7 +491,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 }
             } else {
                 if (flashOffDrawable == null) {
-                    flashOffDrawable = new RLottieDrawable(R.raw.roundcamera_flash_off, "roundcamera_flash_off", buttonsSizePx, buttonsSizePx);
+                    flashOffDrawable = new RLottieDrawable(R.raw.roundcamera_flash_off, buttonsSizePx, buttonsSizePx);
                     flashOffDrawable.setCallback(flashButton);
                 }
                 flashButton.setImageDrawable(flashOffDrawable);
@@ -531,11 +526,9 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 textureViewSize = newSize;
                 textureOverlayView.getLayoutParams().width = textureOverlayView.getLayoutParams().height = textureViewSize;
                 cameraContainer.getLayoutParams().width = cameraContainer.getLayoutParams().height = textureViewSize;
-                zoomControlView.getLayoutParams().width = textureViewSize;
                 ((LayoutParams) muteImageView.getLayoutParams()).topMargin = textureViewSize / 2 - dp(24);
                 textureOverlayView.setRoundRadius(textureViewSize / 2);
                 cameraContainer.invalidateOutline();
-                updateTranslationY();
             }
             updateTextureViewSize = false;
         }
@@ -650,7 +643,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         super.setVisibility(visibility);
 
         buttonsLayout.setAlpha(0.0f);
-        zoomControlView.setAlpha(0.0f);
         cameraContainer.setAlpha(0.0f);
         textureOverlayView.setAlpha(0.0f);
         muteImageView.setAlpha(0.0f);
@@ -704,7 +696,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             }
             showCamera(true);
             try {
-                if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
             } catch (Exception ignore) {}
             AndroidUtilities.lockOrientation(delegate.getParentActivity());
             invalidate();
@@ -722,7 +714,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         }
 
         if (switchCameraDrawable == null) {
-            switchCameraDrawable = new RLottieDrawable(R.raw.roundcamera_flip, "roundcamera_flip", buttonsSizePx, buttonsSizePx);
+            switchCameraDrawable = new RLottieDrawable(R.raw.roundcamera_flip, buttonsSizePx, buttonsSizePx);
             switchCameraDrawable.setCurrentFrame(0);
             switchCameraDrawable.setCallback(switchCameraButton);
         }
@@ -746,13 +738,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         cameraReady = false;
         selectedCamera = null;
         if (!fromPaused) {
-            int cameraMode = NaConfig.INSTANCE.getCameraInVideoMessages().Int();
-            if (cameraMode != 2) {
-                isFrontface = (cameraMode == 0); // 0 = front, 1 = rear
-                initialCameraFront = isFrontface;
-            }
-            surfaceIndex = 0;
-            setLockedZoom(0.0f);
+            isFrontface = !NekoConfig.rearVideoMessages.Bool();
             updateFlash();
             recordedTime = 0;
             progress = 0;
@@ -799,7 +785,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             if (bothCameras) {
                 for (int a = 0; a < 2; ++a) {
                     if (camera2Sessions[a] == null) {
-                        camera2Sessions[a] = Camera2Session.create(a == (isFrontface ? 0 : 1), MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize);
+                        camera2Sessions[a] = Camera2Session.create(a == 0, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize);
                         if (camera2Sessions[a] != null) {
                             camera2Sessions[a].setRecordingVideo(true);
                             previewSize[a] = new Size(camera2Sessions[a].getPreviewWidth(), camera2Sessions[a].getPreviewHeight());
@@ -807,9 +793,15 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                     }
                 }
                 updateFlash();
-                camera2SessionCurrent = camera2Sessions[isFrontface == initialCameraFront ? 0 : 1];
-                if (camera2SessionCurrent != null && camera2Sessions[isFrontface == initialCameraFront ? 1 : 0] == null) {
+                camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1];
+                if (camera2SessionCurrent != null && camera2Sessions[isFrontface ? 1 : 0] == null) {
                     bothCameras = false;
+                }
+                if (BuildVars.LOGS_ENABLED) {
+                    FileLog.d("InstantCamera legacy switch capability: dual=" + bothCameras
+                            + ", initialFacing=" + (isFrontface ? "FRONT" : "BACK")
+                            + ", frontSession=" + (camera2Sessions[0] != null)
+                            + ", backSession=" + (camera2Sessions[1] != null));
                 }
                 if (camera2SessionCurrent == null) return;
             } else {
@@ -818,7 +810,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 camera2SessionCurrent.setRecordingVideo(true);
                 previewSize[0] = new Size(camera2SessionCurrent.getPreviewWidth(), camera2SessionCurrent.getPreviewHeight());
             }
-            applyLockedZoomToCamera();
         }
         textureView = new TextureView(getContext());
         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
@@ -888,6 +879,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
     }
 
     public void startAnimation(boolean open, boolean fromPaused) {
+        dispatchAnimationState(open, fromPaused);
         if (animatorSet != null) {
             animatorSet.removeAllListeners();
             animatorSet.cancel();
@@ -899,7 +891,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         if (open && !opened) {
             cameraContainer.setTranslationX(0);
             textureOverlayView.setTranslationX(0);
-            zoomControlView.setTranslationX(0);
 
             animationTranslationY = fromPaused ? 0 : getMeasuredHeight() / 2f;
             updateTranslationY();
@@ -920,7 +911,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         });
         animatorSet.playTogether(
                 ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, open ? 1.0f : 0.0f),
-                ObjectAnimator.ofFloat(zoomControlView, View.ALPHA, open ? 1.0f : 0.0f),
                 ObjectAnimator.ofFloat(muteImageView, View.ALPHA, 0.0f),
                 ObjectAnimator.ofInt(paint, AnimationProperties.PAINT_ALPHA, open ? 255 : 0),
                 ObjectAnimator.ofFloat(cameraContainer, View.ALPHA, open ? 1.0f : 0.0f),
@@ -931,7 +921,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 ObjectAnimator.ofFloat(textureOverlayView, View.SCALE_X, open ? 1.0f : 0.1f),
                 ObjectAnimator.ofFloat(textureOverlayView, View.SCALE_Y, open ? 1.0f : 0.1f),
                 ObjectAnimator.ofFloat(textureOverlayView, View.TRANSLATION_X, toX),
-                ObjectAnimator.ofFloat(zoomControlView, View.TRANSLATION_X, toX),
                 translationYAnimator
         );
         if (!open) {
@@ -954,21 +943,18 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
     }
 
     private void updateTranslationY() {
-        final float translationY = animationTranslationY + panTranslationY;
-        textureOverlayView.setTranslationY(translationY);
-        cameraContainer.setTranslationY(translationY);
-
-        final float cameraBottom = translationY + textureViewSize / 2f + dp(8);
-        final float bottomControlsTop = getMeasuredHeight() / 2f - internalPaddingBottom;
-        float zoomControlCenterY = (cameraBottom + bottomControlsTop) / 2f;
-        final float maxZoomY = getMeasuredHeight() / 2f - dp(89);
-        zoomControlCenterY = Math.min(zoomControlCenterY, maxZoomY);
-        zoomControlView.setTranslationY(zoomControlCenterY);
+        textureOverlayView.setTranslationY(animationTranslationY + panTranslationY);
+        cameraContainer.setTranslationY(animationTranslationY + panTranslationY);
     }
 
-    public RectOld getCameraRect() {
+    public RectF getCameraRect() {
         cameraContainer.getLocationOnScreen(position);
-        return new RectOld(position[0], position[1], cameraContainer.getWidth(), cameraContainer.getHeight());
+        return new RectF(
+                position[0],
+                position[1],
+                position[0] + cameraContainer.getWidth(),
+                position[1] + cameraContainer.getHeight()
+        );
     }
 
     public void changeVideoPreviewState(int state, float progress) {
@@ -1142,7 +1128,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         destroy(async);
         cameraContainer.setTranslationX(0);
         textureOverlayView.setTranslationX(0);
-        zoomControlView.setTranslationX(0);
         animationTranslationY = 0;
         updateTranslationY();
         MediaController.getInstance().resumeByRewind();
@@ -1158,6 +1143,20 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
     }
 
     private void switchCamera() {
+        legacyCameraSwitchStartedNs = SystemClock.elapsedRealtimeNanos();
+        legacyCameraSwitchSequence++;
+        legacyCameraSwitchTargetSurface = useCamera2 && bothCameras
+                ? 1 - surfaceIndex
+                : 0;
+        legacyCameraSwitchAwaitingFrame = true;
+        legacyCameraSwitchPath = useCamera2
+                ? bothCameras ? "DUAL_PREOPENED" : "SEQUENTIAL_CAMERA2"
+                : "SEQUENTIAL_CAMERA1";
+        logLegacyCameraSwitchStage("requested: from="
+                + (isFrontface ? "FRONT" : "BACK")
+                + ", to=" + (isFrontface ? "BACK" : "FRONT")
+                + ", currentSurface=" + surfaceIndex
+                + ", targetSurface=" + legacyCameraSwitchTargetSurface);
         if (!(useCamera2 && bothCameras)) {
             saveLastCameraBitmap();
             if (lastBitmap != null) {
@@ -1170,8 +1169,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         updateFlash();
         if (useCamera2) {
             if (bothCameras) {
-                camera2SessionCurrent = camera2Sessions[isFrontface == initialCameraFront ? 0 : 1];
-                applyLockedZoomToCamera();
+                camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1];
                 cameraThread.flipSurfaces();
                 return;
             } else {
@@ -1181,11 +1179,14 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                     camera2Sessions[isFrontface ? 1 : 0] = null;
                 }
                 camera2SessionCurrent = camera2Sessions[isFrontface ? 0 : 1] = Camera2Session.create(isFrontface, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize, MessagesController.getInstance(UserConfig.selectedAccount).roundVideoSize);
-                if (camera2SessionCurrent == null) return;
+                if (camera2SessionCurrent == null) {
+                    legacyCameraSwitchAwaitingFrame = false;
+                    logLegacyCameraSwitchStage("failed: Camera2Session.create returned null");
+                    return;
+                }
                 camera2SessionCurrent.setRecordingVideo(true);
                 previewSize[0] = new Size(camera2SessionCurrent.getPreviewWidth(), camera2SessionCurrent.getPreviewHeight());
                 cameraThread.setCurrentSession(camera2SessionCurrent);
-                applyLockedZoomToCamera();
             }
         } else {
             if (cameraSession != null) {
@@ -1197,6 +1198,18 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         initCamera();
         cameraReady = false;
         cameraThread.reinitForNewCamera();
+    }
+
+    private void logLegacyCameraSwitchStage(String stage) {
+        if (!BuildVars.LOGS_ENABLED) return;
+        long startedNs = legacyCameraSwitchStartedNs;
+        long elapsedMs = startedNs == 0L
+                ? 0L
+                : (SystemClock.elapsedRealtimeNanos() - startedNs) / 1_000_000L;
+        FileLog.d("InstantCamera legacy switch[" + legacyCameraSwitchSequence + "] "
+                + stage + ", path=" + legacyCameraSwitchPath
+                + ", elapsedMs=" + elapsedMs
+                + ", thread=" + Thread.currentThread().getName());
     }
 
     // Old Camera1 API
@@ -1360,6 +1373,10 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("InstantCamera create camera session " + index);
             }
+            if (legacyCameraSwitchAwaitingFrame
+                    && index == legacyCameraSwitchTargetSurface) {
+                logLegacyCameraSwitchStage("camera open submitted: surface=" + index);
+            }
 
             if (useCamera2) {
                 if (bothCameras) {
@@ -1406,7 +1423,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                             FileLog.d("InstantCamera camera initied");
                         }
                         cameraSession.setInitied();
-                        applyLockedZoomToCamera();
                         if (updateScale) {
                             if (cameraThread != null) {
                                 cameraThread.reinitForNewCamera();
@@ -1746,11 +1762,9 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         }
 
         public void finish() {
-            initied = false;
             if (cameraSurface != null) {
                 for (int a = 0; a < 2; ++a) {
                     if (cameraSurface[a] != null) {
-                        cameraSurface[a].setOnFrameAvailableListener(null);
                         cameraSurface[a].release();
                         cameraSurface[a] = null;
                     }
@@ -1808,7 +1822,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         }
 
         private void onDraw(Integer cameraId, boolean updateTexImage1, boolean updateTexImage2) {
-            if (!initied || !this.cameraId.equals(cameraId)) {
+            if (!initied) {
                 return;
             }
 
@@ -1820,31 +1834,23 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                     return;
                 }
             }
-            try {
-                if (updateTexImage1) {
-                    if (cameraSurface[0] == null) {
-                        return;
-                    }
-                    cameraSurface[0].updateTexImage();
-                }
-                if (updateTexImage2) {
-                    if (cameraSurface[1] == null) {
-                        return;
-                    }
-                    cameraSurface[1].updateTexImage();
-                }
-            } catch (RuntimeException e) {
-                FileLog.e(e);
-                return;
+            if (updateTexImage1) {
+                cameraSurface[0].updateTexImage();
             }
+            if (updateTexImage2) {
+                cameraSurface[1].updateTexImage();
+            }
+            boolean completesCameraSwitch = legacyCameraSwitchAwaitingFrame
+                    && surfaceIndex == legacyCameraSwitchTargetSurface
+                    && (surfaceIndex == 0 && updateTexImage1
+                    || surfaceIndex == 1 && updateTexImage2);
 
             boolean captureFirstFrameThumb = false;
-            VideoRecorder recorder = videoEncoder;
             if (!recording) {
-                if (recorder == null) {
-                    recorder = videoEncoder = new VideoRecorder();
+                if (videoEncoder == null) {
+                    videoEncoder = new VideoRecorder();
                 }
-                if (recorder.started) {
+                if (videoEncoder.started) {
                     if (!cameraReady) {
                         cameraReady = true;
                         AndroidUtilities.runOnUIThread(() -> textureOverlayView.animate().setDuration(120).alpha(0.0f).setInterpolator(new DecelerateInterpolator()).start());
@@ -1852,7 +1858,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 } else {
                     captureFirstFrameThumb = true;
                 }
-                recorder.startRecording(cameraFile, EGL14.eglGetCurrentContext());
+                videoEncoder.startRecording(cameraFile, EGL14.eglGetCurrentContext());
                 int orientation;
                 if (currentSession instanceof CameraSession) {
                     orientation = ((CameraSession) currentSession).getCurrentOrientation();
@@ -1870,8 +1876,8 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 updateFlash();
             }
 
-            if (recorder != null && (surfaceIndex == 0 && updateTexImage1 || surfaceIndex == 1 && updateTexImage2)) {
-                recorder.frameAvailable(cameraSurface[surfaceIndex], bothCameras ? surfaceIndex : cameraId, System.nanoTime());
+            if (videoEncoder != null && (surfaceIndex == 0 && updateTexImage1 || surfaceIndex == 1 && updateTexImage2)) {
+                videoEncoder.frameAvailable(cameraSurface[surfaceIndex], bothCameras ? surfaceIndex : cameraId, System.nanoTime());
             }
 
             cameraSurface[surfaceIndex].getTransformMatrix(mSTMatrix);
@@ -1897,6 +1903,11 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             GLES20.glUseProgram(0);
 
             egl10.eglSwapBuffers(eglDisplay, eglSurface);
+            if (completesCameraSwitch && legacyCameraSwitchAwaitingFrame) {
+                legacyCameraSwitchAwaitingFrame = false;
+                logLegacyCameraSwitchStage("first target frame presented: surface="
+                        + surfaceIndex);
+            }
 
             if (captureFirstFrameThumb) {
                 AndroidUtilities.runOnUIThread(() -> {
@@ -1966,6 +1977,9 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
 
                     cameraSurface[0] = new SurfaceTexture(cameraTexture[0]);
                     cameraSurface[0].setOnFrameAvailableListener(surfaceTexture -> requestRender(true, false));
+                    if (legacyCameraSwitchAwaitingFrame) {
+                        logLegacyCameraSwitchStage("GL input recreated: surface=0");
+                    }
                     createCamera(0, cameraSurface[0]);
 
                     updateScale();
@@ -2009,6 +2023,10 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 }
                 case DO_FLIP: {
                     surfaceIndex = 1 - surfaceIndex;
+                    if (legacyCameraSwitchAwaitingFrame) {
+                        logLegacyCameraSwitchStage("GL surface flip applied: surface="
+                                + surfaceIndex);
+                    }
 
                     updateScale();
 
@@ -2032,7 +2050,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         public void shutdown(int send, boolean notify, int scheduleDate, int scheduleRepeatPeriod, int ttl, long effectId) {
             Handler handler = getHandler();
             if (handler != null) {
-                handler.removeMessages(DO_RENDER_MESSAGE);
                 sendMessage(handler.obtainMessage(DO_SHUTDOWN_MESSAGE, send, 0, new SendOptions(notify, scheduleDate, scheduleRepeatPeriod, ttl, effectId, 0)), 0);
             }
         }
@@ -2237,7 +2254,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         private InstantCameraVideoEncoderOverlayHelper overlayHelper;
 
         private AudioRecord audioRecorder;
-        private VoiceChanger voiceChanger;
 
         private ArrayBlockingQueue<AudioBufferInfo> buffers = new ArrayBlockingQueue<>(10);
         private ArrayList<Bitmap> keyframeThumbs = new ArrayList<>();
@@ -2290,9 +2306,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                         ByteBuffer byteBuffer = buffer.buffer[a];
                         byteBuffer.rewind();
                         readResult = audioRecorder.read(byteBuffer, 2048);
-                        if (readResult > 0 && voiceChanger != null) {
-                            voiceChanger.process(byteBuffer, readResult);
-                        }
                         if (readResult > 0 && a % 2 == 0) {
                             byteBuffer.limit(readResult);
                             double s = 0;
@@ -2372,7 +2385,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             int resolution = MessagesController.getInstance(currentAccount).roundVideoSize;
             int bitrate = MessagesController.getInstance(currentAccount).roundVideoBitrate * 1024;
             AndroidUtilities.runOnUIThread(() -> {
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
             });
 
             videoFile = outputFile;
@@ -2405,10 +2418,9 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
 
             keyframeThumbs.clear();
             frameCount = 0;
-            DispatchQueue queue = generateKeyframeThumbsQueue;
-            if (queue != null) {
-                queue.cleanupQueue();
-                queue.recycle();
+            if (generateKeyframeThumbsQueue != null) {
+                generateKeyframeThumbsQueue.cleanupQueue();
+                generateKeyframeThumbsQueue.recycle();
             }
             generateKeyframeThumbsQueue = new DispatchQueue("keyframes_thumb_queue");
             handler.sendMessage(handler.obtainMessage(MSG_START_RECORDING));
@@ -2417,7 +2429,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         public void stopRecording(int send, SendOptions options) {
             handler.sendMessage(handler.obtainMessage(MSG_STOP_RECORDING, send, 0, options));
             AndroidUtilities.runOnUIThread(() -> {
-                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.stopAllHeavyOperations, 512);
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 512);
             });
         }
 
@@ -2753,10 +2765,9 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         }
 
         private void createKeyframeThumb() {
-            DispatchQueue queue = generateKeyframeThumbsQueue;
-            if (queue != null && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH && frameCount % 33 == 0) {
+            if (generateKeyframeThumbsQueue != null && SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH && frameCount % 33 == 0) {
                 GenerateKeyframeThumbTask task = new GenerateKeyframeThumbTask();
-                queue.postRunnable(task);
+                generateKeyframeThumbsQueue.postRunnable(task);
             }
         }
 
@@ -2901,7 +2912,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             AnimatorSet animatorSet = new AnimatorSet();
             animatorSet.playTogether(
                     ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, 0.0f),
-                    ObjectAnimator.ofFloat(zoomControlView, View.ALPHA, 0.0f),
                     ObjectAnimator.ofInt(paint, AnimationProperties.PAINT_ALPHA, 0),
                     ObjectAnimator.ofFloat(muteImageView, View.ALPHA, 1.0f));
             animatorSet.setDuration(180);
@@ -3049,10 +3059,9 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 }
             }
             if (send != 2) {
-                DispatchQueue queue = generateKeyframeThumbsQueue;
-                if (queue != null) {
-                    queue.cleanupQueue();
-                    queue.recycle();
+                if (generateKeyframeThumbsQueue != null) {
+                    generateKeyframeThumbsQueue.cleanupQueue();
+                    generateKeyframeThumbsQueue.recycle();
                     generateKeyframeThumbsQueue = null;
                 }
             }
@@ -3163,9 +3172,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 overlayHelper = null;
             }
             AndroidUtilities.runOnUIThread(() -> {
-                if (InstantCameraView.this.videoEncoder == this) {
-                    InstantCameraView.this.videoEncoder = null;
-                }
+                InstantCameraView.this.videoEncoder = null;
             });
         }
 
@@ -3238,10 +3245,6 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 skippedTime = 0;
 
                 audioRecorder = new AudioRecord(MediaRecorder.AudioSource.DEFAULT, audioSampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-                if (voiceChanger != null) {
-                    voiceChanger.release();
-                }
-                voiceChanger = VoiceChanger.create(audioSampleRate, VoiceChanger.LATENCY_ROUND);
                 audioRecorder.startRecording();
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("InstantCamera initied audio record with channels " + audioRecorder.getChannelCount() + " sample rate = " + audioRecorder.getSampleRate() + " bufferSize = " + bufferSize);
@@ -3307,9 +3310,11 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                     if (cancelled) {
                         return;
                     }
-                    try {
-                        if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                    } catch (Exception ignore) {}
+                    if (!NekoConfig.disableVibration.Bool()) {
+                        try {
+                            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                        } catch (Exception ignore) {}
+                    }
                     AndroidUtilities.lockOrientation(delegate.getParentActivity());
                     recordPlusTime = fromPause ? recordedTime : 0;
                     recordStartTime = System.currentTimeMillis();
@@ -3740,7 +3745,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 "}\n";
     }
 
-    public class InstantViewCameraContainer extends FrameLayout {
+    public class InstantViewCameraContainer extends InstantCameraViewBase.InstantViewCameraContainer {
 
         ImageReceiver imageReceiver;
         float imageProgress;
@@ -3750,6 +3755,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             InstantCameraView.this.setWillNotDraw(false);
         }
 
+        @Override
         public void setImageReceiver(ImageReceiver imageReceiver) {
             if (this.imageReceiver == null) {
                 imageProgress = 0;
@@ -3823,8 +3829,7 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             if (maybePinchToZoomTouchMode && !isInPinchToZoomTouchMode && ev.getPointerCount() == 2 && finishZoomTransition == null && recording) {
                 pinchStartDistance = (float) Math.hypot(ev.getX(1) - ev.getX(0), ev.getY(1) - ev.getY(0));
 
-                pinchStartZoom = getCurrentZoom();
-                pinchScale = pinchStartZoom;
+                pinchScale = 1f;
 
                 pointerId1 = ev.getPointerId(0);
                 pointerId2 = ev.getPointerId(1);
@@ -3852,21 +3857,15 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
                 finishZoom();
                 return false;
             }
-            float scale = (float) Math.hypot(ev.getX(index2) - ev.getX(index1), ev.getY(index2) - ev.getY(index1)) / pinchStartDistance;
+            pinchScale = (float) Math.hypot(ev.getX(index2) - ev.getX(index1), ev.getY(index2) - ev.getY(index1)) / pinchStartDistance;
             if (useCamera2) {
                 if (camera2SessionCurrent != null) {
-                    float zoom = Utilities.clamp(pinchStartZoom * scale, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
+                    float zoom = Utilities.clamp(pinchScale, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
                     camera2SessionCurrent.setZoom(zoom);
-                    pinchScale = zoom;
-                    syncZoomControlView(pinchScale);
                 }
             } else {
-                float zoom = Utilities.clamp(pinchStartZoom + (scale - 1f), 1f, 0f);
-                if (cameraSession != null) {
-                    cameraSession.setZoom(zoom);
-                }
-                pinchScale = zoom;
-                syncZoomControlView(pinchScale);
+                float zoom = Math.min(1f, Math.max(0, pinchScale - 1f));
+                cameraSession.setZoom(zoom);
             }
         } else if ((ev.getActionMasked() == MotionEvent.ACTION_UP || (ev.getActionMasked() == MotionEvent.ACTION_POINTER_UP && checkPointerIds(ev)) || ev.getActionMasked() == MotionEvent.ACTION_CANCEL) && isInPinchToZoomTouchMode) {
             isInPinchToZoomTouchMode = false;
@@ -3882,31 +3881,26 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
             return;
         }
 
-        float fromZoom;
-        float toZoom;
+        float zoom;
         if (useCamera2) {
             if (camera2SessionCurrent == null) return;
-            fromZoom = Utilities.clamp(pinchScale, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
-            toZoom = getLockedZoomForCamera2();
+            zoom = Utilities.clamp(pinchScale, camera2SessionCurrent.getMaxZoom(), camera2SessionCurrent.getMinZoom());
         } else {
-            fromZoom = Utilities.clamp(pinchScale, 1f, 0f);
-            toZoom = lockedZoom;
+            zoom = Math.min(1f, Math.max(0, pinchScale - 1f));
         }
 
-        if (Math.abs(fromZoom - toZoom) > 0.0001f) {
-            finishZoomTransition = ValueAnimator.ofFloat(fromZoom, toZoom);
+        if (zoom > 0f) {
+            finishZoomTransition = ValueAnimator.ofFloat(zoom, 0);
             finishZoomTransition.addUpdateListener(valueAnimator -> {
-                final float zoom = (float) valueAnimator.getAnimatedValue();
                 if (useCamera2) {
                     if (camera2SessionCurrent != null) {
-                        camera2SessionCurrent.setZoom(zoom);
+                        camera2SessionCurrent.setZoom((float) valueAnimator.getAnimatedValue());
                     }
                 } else {
                     if (cameraSession != null) {
-                        cameraSession.setZoom(zoom);
+                        cameraSession.setZoom((float) valueAnimator.getAnimatedValue());
                     }
                 }
-                syncZoomControlView(zoom);
             });
             finishZoomTransition.addListener(new AnimatorListenerAdapter() {
                 @Override
@@ -3938,82 +3932,5 @@ public class InstantCameraView extends FrameLayout implements NotificationCenter
         default boolean isInScheduleMode() {
             return false;
         }
-    }
-
-    private float getCurrentZoom() {
-        if (useCamera2) {
-            return camera2SessionCurrent == null ? 1f : camera2SessionCurrent.getZoom();
-        }
-        return lockedZoom;
-    }
-
-    private float getLockedZoomForCamera2() {
-        if (camera2SessionCurrent == null) {
-            return 1f;
-        }
-        float min = camera2SessionCurrent.getMinZoom();
-        float max = camera2SessionCurrent.getMaxZoom();
-        if (max <= min) {
-            return min;
-        }
-        return min + lockedZoom * (max - min);
-    }
-
-    private float getZoomControlValueFromCamera2(float zoom) {
-        final Camera2Session session = camera2SessionCurrent;
-        if (session == null) {
-            return lockedZoom;
-        }
-        final float min = session.getMinZoom();
-        final float max = session.getMaxZoom();
-        if (max <= min) {
-            return 0f;
-        }
-        return Utilities.clamp((zoom - min) / (max - min), 1f, 0f);
-    }
-
-    private void syncZoomControlView(float currentZoom) {
-        if (zoomControlView == null || zoomControlView.isTouch()) {
-            return;
-        }
-        final float value = useCamera2 ? getZoomControlValueFromCamera2(currentZoom) : Utilities.clamp01(currentZoom);
-        zoomControlView.setZoom(value, false);
-    }
-
-    private void setLockedZoom(float zoom) {
-        zoom = Utilities.clamp(zoom, 1f, 0f);
-        lockedZoom = zoom;
-        zoomControlView.setZoom(zoom, false);
-        cancelFinishZoomTransition();
-        applyLockedZoomToCamera();
-    }
-
-    private void cancelFinishZoomTransition() {
-        if (finishZoomTransition != null) {
-            finishZoomTransition.cancel();
-            finishZoomTransition = null;
-        }
-    }
-
-    private void applyLockedZoomToCamera() {
-        if (useCamera2) {
-            final Camera2Session session = camera2SessionCurrent;
-            if (session == null) {
-                return;
-            }
-            final float min = session.getMinZoom();
-            final float max = session.getMaxZoom();
-            final float zoom = max <= min ? min : min + lockedZoom * (max - min);
-            session.whenDone(() -> session.setZoom(zoom));
-        } else {
-            if (cameraSession != null) {
-                cameraSession.setZoom(lockedZoom);
-            }
-        }
-    }
-
-    public void setUseFrontCamera(boolean useFront) {
-        this.isFrontface = useFront;
-        this.initialCameraFront = useFront;
     }
 }

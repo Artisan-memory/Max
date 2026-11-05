@@ -1,59 +1,121 @@
 package tw.nekomimi.nekogram;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
-import android.text.InputType;
-import android.text.TextUtils;
-import android.view.View;
-import android.widget.EditText;
+import android.graphics.Typeface;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.PushListenerController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.ui.ActionBar.AlertDialog;
-import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.LaunchActivity;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-import kotlin.Unit;
-import tw.nekomimi.nekogram.helpers.AppRestartHelper;
-import tw.nekomimi.nekogram.ui.BottomBuilder;
-import tw.nekomimi.nekogram.utils.AndroidUtil;
+import cn.hutool.core.util.ArrayUtil;
+import cn.hutool.core.util.StrUtil;
+import xyz.nextalone.nagram.NaConfig;
 
 public class NekoXConfig {
+
+    //  public static String FAQ_URL = "https://telegra.ph/NekoX-FAQ-03-31";
+    public static String FAQ_URL = "https://github.com/NextAlone/Nagram#faq";
+    public static long[] officialChats = {
+//            1305127566, // NekoX Updates
+//            1151172683, // NekoX Chat
+//            1299578049, // NekoX Chat Channel
+//            1137038259, // NekoX APKs
+            1500637449, // Nagram
+            4420879796L, // Nagram Wishes/Reports
+            1645699549, // Nagram Channel
+            2001739482, // Nagram Tips
+            4430210277L, // Nagram Assets
+    };
+
+    public static long[] developers = {
+            896711046, // nekohasekai
+            380570774, // Haruhi
+            784901712, // NextAlone
+            457896977, // Queally
+            782954985, // MaiTungTM
+            1711019015,  // Lagrio
+            554072292,  // NahidaBuer
+            5412523572L, // blxueya
+            676660002, // xtao
+            1068402676, // Kitsune
+            6244360706L, // Sevtinge
+            625965913,   // YuKongA
+            5382987111L,  // miaoqiqi
+            5555116287L,  // Natu
+            387785790,    // waifucon
+            812417693,  // lutit
+    };
 
     public static final int TITLE_TYPE_TEXT = 0;
     public static final int TITLE_TYPE_ICON = 1;
     public static final int TITLE_TYPE_MIX = 2;
 
-    public static final int API_TYPE_DEFAULT = 0;
-    public static final int API_TYPE_CUSTOM = 3;
+    private static final String EMOJI_FONT_AOSP = "NotoColorEmoji.ttf";
+
+    public static boolean loadSystemEmojiFailed = false;
+    private static Typeface systemEmojiTypeface;
+
 
     public static SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nekox_config", Context.MODE_PRIVATE);
+
+    public static boolean disableFlagSecure = NaConfig.INSTANCE.getDisableFlagSecure().Bool();
+
+    public static int autoUpdateReleaseChannel = preferences.getInt("autoUpdateReleaseChannel", 2);
+//    public static String ignoredUpdateTag = preferences.getString("ignoredUpdateTag", "");
+//    public static long nextUpdateCheck = preferences.getLong("nextUpdateCheckTimestamp", 0);
 
     public static int customApi = preferences.getInt("custom_api", 0);
     public static int customAppId = preferences.getInt("custom_app_id", 0);
     public static String customAppHash = preferences.getString("custom_app_hash", "");
 
+    private static Boolean hasDeveloper = null;
+
     public static int currentAppId() {
-        return customApi == API_TYPE_CUSTOM ? customAppId : BuildConfig.APP_ID;
+        switch (customApi) {
+            case -1:
+            case 0:
+                return BuildConfig.APP_ID;
+            case 1:
+                return BuildVars.OFFICAL_APP_ID;
+            case 2:
+                return BuildVars.TGX_APP_ID;
+            default:
+                return customAppId;
+        }
     }
-
+    
     public static String currentAppHash() {
-        return customApi == API_TYPE_CUSTOM ? customAppHash : BuildConfig.APP_HASH;
+        switch (customApi) {
+            case -1:
+            case 0:
+                return BuildConfig.APP_HASH;
+            case 1:
+                return BuildVars.OFFICAL_APP_HASH;
+            case 2:
+                return BuildVars.TGX_APP_HASH;
+            default:
+                return customAppHash;
+        }
     }
-
+    
     public static void saveCustomApi() {
         preferences.edit()
                 .putInt("custom_api", customApi)
@@ -62,17 +124,83 @@ public class NekoXConfig {
                 .apply();
     }
 
+    public static void setAutoUpdateReleaseChannel(int channel) {
+        preferences.edit().putInt("autoUpdateReleaseChannel", autoUpdateReleaseChannel = channel).apply();
+    }
+
+    public static boolean isDeveloper() {
+        if (hasDeveloper != null)
+            return hasDeveloper;
+        hasDeveloper = true; // BuildVars.DEBUG_VERSION;
+        for (int acc : SharedConfig.activeAccounts) {
+            long myId = UserConfig.getInstance(acc).clientUserId;
+            if (ArrayUtil.contains(NekoXConfig.developers, myId)) {
+                hasDeveloper = true;
+                break;
+            }
+        }
+        return hasDeveloper;
+    }
+
+    public static String getOpenPGPAppName() {
+        if (StrUtil.isNotBlank(NekoConfig.openPGPApp.String())) {
+            try {
+                PackageManager manager = ApplicationLoader.applicationContext.getPackageManager();
+                ApplicationInfo info = manager.getApplicationInfo(NekoConfig.openPGPApp.String(), PackageManager.GET_META_DATA);
+                return (String) manager.getApplicationLabel(info);
+            } catch (PackageManager.NameNotFoundException e) {
+                NekoConfig.openPGPApp.setConfigString("");
+            }
+        }
+        return LocaleController.getString("None", R.string.None);
+    }
+
     public static String formatLang(String name) {
         if (name == null || name.isEmpty()) {
-            return getString(R.string.Default);
+            return LocaleController.getString("Default", R.string.Default);
         } else {
-            Locale locale = Locale.forLanguageTag(name.replace('_', '-'));
-            return locale.getDisplayName(LocaleController.getInstance().currentLocale);
+            if (name.contains("-")) {
+                return new Locale(StrUtil.subBefore(name, "-", false), StrUtil.subAfter(name, "-", false)).getDisplayName(LocaleController.getInstance().currentLocale);
+            } else {
+                return new Locale(name).getDisplayName(LocaleController.getInstance().currentLocale);
+            }
         }
+    }
+
+    public static Typeface getSystemEmojiTypeface() {
+        if (!loadSystemEmojiFailed && systemEmojiTypeface == null) {
+            try {
+                Pattern p = Pattern.compile(">(.*emoji.*)</font>", Pattern.CASE_INSENSITIVE);
+                BufferedReader br = new BufferedReader(new FileReader("/system/etc/fonts.xml"));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    Matcher m = p.matcher(line);
+                    if (m.find()) {
+                        systemEmojiTypeface = Typeface.createFromFile("/system/fonts/" + m.group(1));
+                        FileLog.d("emoji font file fonts.xml = " + m.group(1));
+                        break;
+                    }
+                }
+                br.close();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+            if (systemEmojiTypeface == null) {
+                try {
+                    systemEmojiTypeface = Typeface.createFromFile("/system/fonts/" + EMOJI_FONT_AOSP);
+                    FileLog.d("emoji font file = " + EMOJI_FONT_AOSP);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                    loadSystemEmojiFailed = true;
+                }
+            }
+        }
+        return systemEmojiTypeface;
     }
 
     public static int getNotificationColor() {
         int color = 0;
+        if (NaConfig.INSTANCE.getUseSystemNotificationColor().Bool()) return color;
         Configuration configuration = ApplicationLoader.applicationContext.getResources().getConfiguration();
         boolean isDark = (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (isDark) {
@@ -92,124 +220,16 @@ public class NekoXConfig {
         return color;
     }
 
-    public static void showCustomApiBottomSheet(BaseFragment fragment) {
-        final Context context = fragment.getContext();
-        if (context == null) return;
-
-        AtomicInteger useApiType = new AtomicInteger(-1);
-        BottomBuilder builder = new BottomBuilder(context);
-        EditText[] inputs = new EditText[2];
-
-        builder.addTitle(getString(R.string.CustomApi), true, getString(R.string.UseCustomApiNotice));
-
-        builder.addRadioItem(getString(R.string.CustomApiNo), NekoXConfig.customApi != API_TYPE_CUSTOM, (cell) -> {
-            useApiType.set(API_TYPE_DEFAULT);
-            builder.doRadioCheck(cell);
-            for (EditText input : inputs) {
-                input.setVisibility(View.GONE);
-            }
-            return Unit.INSTANCE;
-        });
-
-        builder.addRadioItem(getString(R.string.CustomApiInput), NekoXConfig.customApi == API_TYPE_CUSTOM, (cell) -> {
-            useApiType.set(API_TYPE_CUSTOM);
-            builder.doRadioCheck(cell);
-            for (EditText input : inputs) {
-                input.setVisibility(View.VISIBLE);
-            }
-            return Unit.INSTANCE;
-        });
-
-        inputs[0] = builder.addEditText("App ID");
-        inputs[0].setInputType(InputType.TYPE_CLASS_NUMBER);
-        if (NekoXConfig.customAppId != 0) {
-            inputs[0].setText(String.valueOf(NekoXConfig.customAppId));
-        }
-
-        inputs[1] = builder.addEditText("App Hash");
-        if (!TextUtils.isEmpty(NekoXConfig.customAppHash)) {
-            inputs[1].setText(NekoXConfig.customAppHash);
-        }
-
-        if (NekoXConfig.customApi != API_TYPE_CUSTOM) {
-            for (EditText input : inputs) {
-                input.setVisibility(View.GONE);
-            }
-        }
-
-        builder.addCancelButton();
-        builder.addButton(getString(R.string.Set), true, (it) -> {
-            int targetType = useApiType.get();
-            if (targetType == -1) {
-                targetType = NekoXConfig.customApi == API_TYPE_CUSTOM ? API_TYPE_CUSTOM : API_TYPE_DEFAULT;
-            }
-
-            if (targetType == API_TYPE_CUSTOM) {
-                String appIdStr = inputs[0].getText().toString().trim();
-                String appHashStr = inputs[1].getText().toString().trim();
-
-                boolean isAppIdEmpty = appIdStr.isEmpty();
-                boolean isAppHashEmpty = appHashStr.isEmpty();
-
-                if (isAppIdEmpty && isAppHashEmpty) {
-                    AndroidUtil.setPushService(true);
-                    PushListenerController.reconcilePushRegistration();
-                    resetCustomApi();
-                    saveCustomApiAndRestart(context);
-                    return Unit.INSTANCE;
-                }
-
-                if (isAppIdEmpty) {
-                    AndroidUtil.showInputError(inputs[0]);
-                    return Unit.INSTANCE;
-                }
-                try {
-                    if (Integer.parseInt(appIdStr) == 0) {
-                        AndroidUtil.showInputError(inputs[0]);
-                        return Unit.INSTANCE;
-                    }
-                } catch (NumberFormatException e) {
-                    AndroidUtil.showInputError(inputs[0]);
-                    FileLog.e(e);
-                    return Unit.INSTANCE;
-                }
-
-                if (isAppHashEmpty || appHashStr.length() != 32) {
-                    AndroidUtil.showInputError(inputs[1]);
-                    return Unit.INSTANCE;
-                }
-
-                NekoXConfig.customApi = API_TYPE_CUSTOM;
-                NekoXConfig.customAppId = Integer.parseInt(appIdStr);
-                NekoXConfig.customAppHash = appHashStr;
-
-                AndroidUtil.setPushService(false);
-            } else {
-                AndroidUtil.setPushService(true);
-                resetCustomApi();
-            }
-
-            PushListenerController.reconcilePushRegistration();
-            saveCustomApiAndRestart(context);
-            return Unit.INSTANCE;
-        });
-        builder.show();
+    
+    public static void setChannelAlias(long channelID, String name) {
+        preferences.edit().putString(NekoConfig.channelAliasPrefix + channelID, name).apply();
     }
 
-    private static void resetCustomApi() {
-        NekoXConfig.customApi = API_TYPE_DEFAULT;
-        NekoXConfig.customAppId = 0;
-        NekoXConfig.customAppHash = "";
+    public static void emptyChannelAlias(long channelID) {
+        preferences.edit().remove(NekoConfig.channelAliasPrefix + channelID).apply();
     }
 
-    private static void saveCustomApiAndRestart(Context context) {
-        NekoXConfig.saveCustomApi();
-        AlertDialog restart = new AlertDialog(context, 0);
-        restart.setTitle(getString(R.string.NagramX));
-        restart.setMessage(getString(R.string.RestartAppToTakeEffect));
-        restart.setPositiveButton(getString(R.string.OK), (__, ___) ->
-                AppRestartHelper.triggerRebirth(context, new Intent(context, LaunchActivity.class)));
-        restart.show();
+    public static String getChannelAlias(long channelID) {
+        return preferences.getString(NekoConfig.channelAliasPrefix + channelID, null);
     }
-
 }

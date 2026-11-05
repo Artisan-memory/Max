@@ -226,9 +226,7 @@ public class SpoilerEffect extends Drawable {
                 while (it.hasNext()) {
                     Particle p = it.next();
                     if (particlesPool.size() < maxParticles) {
-                        if (p != null) {
-                            particlesPool.push(p);
-                        }
+                        particlesPool.push(p);
                     }
                     it.remove();
                 }
@@ -300,15 +298,11 @@ public class SpoilerEffect extends Drawable {
         Iterator<Particle> it = particles.iterator();
         while (it.hasNext()) {
             Particle p = it.next();
-            if (p == null) {
-                it.remove();
-                continue;
-            }
             if (!getBounds().contains((int) p.x, (int) p.y)) {
                 it.remove();
-                if (particlesPool.size() < maxParticles) {
-                    particlesPool.push(p);
-                }
+            }
+            if (particlesPool.size() < maxParticles) {
+                particlesPool.push(p);
             }
         }
     }
@@ -375,11 +369,7 @@ public class SpoilerEffect extends Drawable {
 
         for (int i = 0, size = particles.size(); i < size; i++) {
             final Particle particle = particles.get(i);
-                if (particle == null) {
-                    particles.remove(i);
-                    i--;
-                    continue;
-                }
+
             final float newCurrentTime = Math.min(particle.currentTime + dt, particle.lifeTime);
             particle.currentTime = newCurrentTime;
 
@@ -650,18 +640,14 @@ public class SpoilerEffect extends Drawable {
      * @param spoilers     Spoilers list to populate
      */
     public static void addSpoilers(@Nullable View v, Layout textLayout, @Nullable Stack<SpoilerEffect> spoilersPool, List<SpoilerEffect> spoilers) {
-        if (NekoConfig.showSpoilersDirectly.Bool()) {
-            return;
-        }
+        if (NekoConfig.showSpoilersDirectly.Bool()) return;
         if (textLayout.getText() instanceof Spanned) {
             addSpoilers(v, textLayout, (Spanned) textLayout.getText(), spoilersPool, spoilers);
         }
     }
 
     public static void addSpoilers(@Nullable View v, Layout textLayout, int left, int right, @Nullable Stack<SpoilerEffect> spoilersPool, List<SpoilerEffect> spoilers) {
-        if (NekoConfig.showSpoilersDirectly.Bool()) {
-            return;
-        }
+        if (NekoConfig.showSpoilersDirectly.Bool()) return;
         if (textLayout.getText() instanceof Spanned) {
             addSpoilers(v, textLayout, left, right, (Spanned) textLayout.getText(), spoilersPool, spoilers, null);
         }

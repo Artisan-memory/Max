@@ -43,9 +43,9 @@ import android.widget.ImageView;
 
 import androidx.annotation.Keep;
 
-import com.google.android.exoplayer2.C;
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
+import androidx.media3.common.C;
+import androidx.media3.exoplayer.ExoPlayer;
+import org.telegram.ui.AspectRatioFrameLayout;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -2096,6 +2096,13 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
             return null;
         }
         return matcher.group(1);
+    }
+
+    public static boolean isSpotify(String url) {
+        if (url != null && url.startsWith("https://embed.spotify.com/")) {
+            return true;
+        }
+        return false;
     }
 
     public boolean canHandleUrl(String url) {

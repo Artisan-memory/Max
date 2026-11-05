@@ -73,7 +73,7 @@ import org.telegram.ui.community.CommunityUtils;
 import java.util.Locale;
 
 import xyz.nextalone.nagram.NaConfig;
-import tw.nekomimi.nekogram.helpers.MessageHelper;
+import xyz.nextalone.nagram.helper.MessageHelper;
 
 public class ProfileSearchCell extends BaseCell implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 
@@ -444,7 +444,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             updateStatus(false, null, null, false);
         } else if (chat != null) {
             dialog_id = -chat.id;
-            drawCheck = chat.verified;
+            drawCheck = chat.verifiedExtended();
             if (chat.monoforum) {
                 TLRPC.Chat mfChat = MessagesController.getInstance(currentAccount).getChat(chat.linked_monoforum_id);
                 if (mfChat != null) {
@@ -465,7 +465,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 nameLeft = dp(11);
             }
             nameLockTop = dp(21);
-            drawCheck = user.verified;
+            drawCheck = user.verifiedExtended();
             drawPremium = !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user);
             updateStatus(drawCheck, user, null, false);
         } else if (contact != null) {
@@ -896,7 +896,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 } else {
                     newName = chat.title;
                 }
-                newName = MessageHelper.zalgoFilter(newName);
+                newName = MessageHelper.INSTANCE.zalgoFilter(newName);
                 if (!newName.equals(lastName)) {
                     continueUpdate = true;
                 }
@@ -926,7 +926,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 chat.title;
         }
 
-        lastName = MessageHelper.zalgoFilter(lastName);
+        lastName = MessageHelper.INSTANCE.zalgoFilter(lastName);
         lastAvatar = photo;
 
         if (getMeasuredWidth() != 0 || getMeasuredHeight() != 0) {

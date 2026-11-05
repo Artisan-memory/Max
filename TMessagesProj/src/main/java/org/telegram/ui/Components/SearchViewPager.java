@@ -36,7 +36,6 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -77,8 +76,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Set;
-
-import xyz.nextalone.nagram.NaConfig;
 
 public class SearchViewPager extends ViewPagerFixed implements FilteredSearchView.UiCallback, NotificationCenter.NotificationCenterDelegate, IBlur3Capture {
 
@@ -130,13 +127,11 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     public final static int forwardItemId = 201;
     public final static int deleteItemId = 202;
     public final static int speedItemId = 203;
-    public final static int saveItemId = 204;
 
     private ActionBarMenuItem speedItem;
     private ActionBarMenuItem gotoItem;
     private ActionBarMenuItem forwardItem;
     private ActionBarMenuItem deleteItem;
-    private ActionBarMenuItem saveItem;
 
     private ActionBarMenu actionMode;
 
@@ -877,12 +872,10 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             actionMode.addView(selectedMessagesCountTextView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, parent.hasMainTabs ? 18 : 72, 0, 0, 0));
             selectedMessagesCountTextView.setOnTouchListener((v, event) -> true);
 
-            saveItem = actionMode.addItemWithWidth(saveItemId, R.drawable.msg_download, AndroidUtilities.dp(54), getString(R.string.SaveToDownloads));
             speedItem = actionMode.addItemWithWidth(speedItemId, R.drawable.avd_speed, AndroidUtilities.dp(54), getString(R.string.AccDescrPremiumSpeed));
             speedItem.getIconView().setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_actionBarActionModeDefaultIcon), PorterDuff.Mode.SRC_IN));
-            speedItem.setVisibility(View.GONE);
             gotoItem = actionMode.addItemWithWidth(gotoItemId, R.drawable.msg_message, AndroidUtilities.dp(54), getString(R.string.AccDescrGoToMessage));
-            forwardItem = actionMode.addItemWithWidth(forwardItemId, R.drawable.msg_forward_noquote, AndroidUtilities.dp(54), getString(R.string.Forward));
+            forwardItem = actionMode.addItemWithWidth(forwardItemId, R.drawable.msg_forward, AndroidUtilities.dp(54), getString(R.string.Forward));
             deleteItem = actionMode.addItemWithWidth(deleteItemId, R.drawable.msg_delete, AndroidUtilities.dp(54), getString(R.string.Delete));
         }
         if (selectedMessagesCountTextView != null) {
@@ -900,7 +893,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             AndroidUtilities.hideKeyboard(parent.getParentActivity().getCurrentFocus());
             parent.getActionBar().showActionMode();
             selectedMessagesCountTextView.setNumber(selectedFiles.size(), false);
-            speedItem.setVisibility(/*isSpeedItemVisible() ? View.VISIBLE : */View.GONE);
+            speedItem.setVisibility(isSpeedItemVisible() ? View.VISIBLE : View.GONE);
             gotoItem.setVisibility(View.VISIBLE);
             forwardItem.setVisibility(View.VISIBLE);
             deleteItem.setVisibility(View.VISIBLE);
@@ -967,8 +960,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             if (button != null) {
                 button.setTextColor(Theme.getColor(Theme.key_text_RedBold));
             }
-        } else if (id == saveItemId) {
-            handleSaveFiles();
+
         } else if (id == speedItemId) {
             if (!isSpeedItemVisible()) {
                 return;
@@ -1001,9 +993,9 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                     for (int a = 0; a < dids.size(); a++) {
                         long did = dids.get(a).dialogId;
                         if (message != null) {
-                            AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of(message.toString(), did, null, null, null, true, null, null, null, !NaConfig.INSTANCE.getSilentMessageByDefault().Bool(), 0, 0, null, false));
+                            AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of(message.toString(), did, null, null, null, true, null, null, null, true, 0, 0, null, false));
                         }
-                        AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(fmessages, did, false,false, !NaConfig.INSTANCE.getSilentMessageByDefault().Bool(), 0, 0);
+                        AccountInstance.getInstance(currentAccount).getSendMessagesHelper().sendMessage(fmessages, did, false,false, true, 0, 0);
                     }
                     fragment1.finishFragment();
                 } else {
@@ -1076,7 +1068,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
         if (selectedFiles.containsKey(hashId)) {
             selectedFiles.remove(hashId);
         } else {
-            if (selectedFiles.size() >= 100) {
+            if (selectedFiles.size() >= 1024) {
                 return;
             }
             selectedFiles.put(hashId, message);
@@ -1089,7 +1081,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                 gotoItem.setVisibility(selectedFiles.size() == 1 ? View.VISIBLE : View.GONE);
             }
             if (speedItem != null) {
-                /*boolean visible = isSpeedItemVisible();
+                boolean visible = isSpeedItemVisible();
                 int v = visible ? View.VISIBLE : View.GONE;
                 if (speedItem.getVisibility() != v) {
                     speedItem.setVisibility(v);
@@ -1107,20 +1099,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                             }
                         }
                     }
-                }*/
-            }
-            if (saveItem != null) {
-                boolean canShowSave = true;
-                for (MessageObject m : selectedFiles.values()) {
-                    if (m != null && !m.isDownloadingFile) {
-                        canShowSave = false;
-                        break;
-                    }
-                    if (m != null && m.getDocument() == null) {
-                        canShowSave = false;
-                    }
                 }
-                saveItem.setVisibility(canShowSave ? View.VISIBLE : View.GONE);
             }
             if (deleteItem != null) {
                 boolean canShowDelete = true;
@@ -1415,14 +1394,24 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
         return tabsView;
     }
 
+    private NotificationCenter.ObserversGroup observersGroup;
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.channelRecommendationsLoaded);
-        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.dialogDeleted);
-        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.dialogsNeedReload);
-        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.reloadWebappsHints);
-        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.storiesListUpdated);
+        if (observersGroup != null) {
+            observersGroup.removeAllObservers();
+            observersGroup = null;
+        }
+
+        observersGroup = NotificationCenter.getInstance(currentAccount)
+            .createObserversGroup(this)
+            .add(NotificationCenter.channelRecommendationsLoaded)
+            .add(NotificationCenter.dialogDeleted)
+            .add(NotificationCenter.dialogsNeedReload)
+            .add(NotificationCenter.reloadWebappsHints)
+            .add(NotificationCenter.storiesListUpdated);
+
         attached = true;
 
         if (channelsSearchAdapter != null) {
@@ -1437,11 +1426,11 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         attached = false;
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.channelRecommendationsLoaded);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogDeleted);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogsNeedReload);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.reloadWebappsHints);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.storiesListUpdated);
+
+        if (observersGroup != null) {
+            observersGroup.removeAllObservers();
+            observersGroup = null;
+        }
     }
 
     @Override
@@ -1480,7 +1469,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
     }
 
     public void showDownloads() {
-        setPosition((expandedPublicPosts ? 1 : 0) + (UserConfig.getInstance(currentAccount).isPremium() ? 5 : 4));
+        setPosition((expandedPublicPosts ? 1 : 0) + 5);
     }
 
     public int getPositionForType(int initialSearchType) {
@@ -1561,7 +1550,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
             }
             items.add(new Item(CHANNELS_TYPE));
             items.add(new Item(BOTS_TYPE));
-            if (UserConfig.getInstance(currentAccount).isPremium()) items.add(new Item(POSTS_TYPE));
+            items.add(new Item(POSTS_TYPE));
             if (!showOnlyDialogsAdapter) {
                 Item item = new Item(FILTER_TYPE);
                 item.filterIndex = 0;
@@ -1636,7 +1625,7 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
                 downloadsContainer.recyclerListView.addEdgeEffectListener(SearchViewPager.this::invalidateBlur);
                 downloadsContainer.setUiCallback(SearchViewPager.this);
                 return downloadsContainer;
-            } else if (viewType == 6 && UserConfig.getInstance(currentAccount).isPremium()) {
+            } else if (viewType == 6) {
                 return postsSearchContainer;
             } else {
                 FilteredSearchView filteredSearchView = new FilteredSearchView(parent);
@@ -1712,15 +1701,5 @@ public class SearchViewPager extends ViewPagerFixed implements FilteredSearchVie
         if (dialogsSearchAdapter != null) {
             dialogsSearchAdapter.resetFilter();
         }
-    }
-
-    private void handleSaveFiles() {
-        ArrayList<MessageObject> messageObjects = new ArrayList<>(selectedFiles.values());
-        hideActionMode();
-        MediaController.saveFilesFromMessages(getContext(), AccountInstance.getInstance(currentAccount), messageObjects, (count) -> {
-            if (count > 0 && getContext() != null) {
-                BulletinFactory.of(fragmentView, null).createDownloadBulletin(BulletinFactory.FileType.UNKNOWNS, count, null).show();
-            }
-        });
     }
 }

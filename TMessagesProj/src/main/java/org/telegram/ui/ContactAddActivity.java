@@ -346,14 +346,14 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
             suggestPhoto.setTextAndIcon(LocaleController.formatString(R.string.SuggestUserPhoto, user.first_name), R.drawable.msg_addphoto, true);
             suggestPhoto.setBackground(Theme.getSelectorDrawable(true, resourcesProvider));
             suggestPhoto.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
-            RLottieDrawable suggestDrawable = new RLottieDrawable(R.raw.photo_suggest_icon, "" + R.raw.photo_suggest_icon, AndroidUtilities.dp(50), AndroidUtilities.dp(50), false, null);
+            RLottieDrawable suggestDrawable = new RLottieDrawable(R.raw.photo_suggest_icon, AndroidUtilities.dp(50), AndroidUtilities.dp(50), false, null);
             suggestPhoto.imageView.setTranslationX(-AndroidUtilities.dp(8));
             suggestPhoto.imageView.setAnimation(suggestDrawable);
             suggestPhoto.setOnClickListener(v -> {
                 photoSelectedType = TYPE_SUGGEST;
                 imageUpdater.setUser(user);
                 TLRPC.FileLocation avatar = (user == null || user.photo == null) ? null : user.photo.photo_small;
-                imageUpdater.openMenu(avatar != null, () -> {
+                imageUpdater.openMenu(false, () -> {
 
                 }, dialogInterface -> {
                     if (!imageUpdater.isUploadingImage()) {
@@ -373,14 +373,14 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
             setAvatarCell.setTextAndIcon(LocaleController.formatString(R.string.UserSetPhoto, user.first_name), R.drawable.msg_addphoto, false);
             setAvatarCell.setBackground(Theme.getSelectorDrawable(true, resourcesProvider));
             setAvatarCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
-            RLottieDrawable cameraDrawable = new RLottieDrawable(R.raw.camera_outline, "" + R.raw.camera_outline, AndroidUtilities.dp(50), AndroidUtilities.dp(50), false, null);
+            RLottieDrawable cameraDrawable = new RLottieDrawable(R.raw.camera_outline, AndroidUtilities.dp(50), AndroidUtilities.dp(50), false, null);
             setAvatarCell.imageView.setTranslationX(-AndroidUtilities.dp(8));
             setAvatarCell.imageView.setAnimation(cameraDrawable);
             setAvatarCell.setOnClickListener(v -> {
                 photoSelectedType = TYPE_SET;
                 imageUpdater.setUser(user);
                 TLRPC.FileLocation avatar = (user == null || user.photo == null) ? null : user.photo.photo_small;
-                imageUpdater.openMenu(avatar != null, () -> {
+                imageUpdater.openMenu(false, () -> {
 
                 }, dialogInterface -> {
                     if (!imageUpdater.isUploadingImage()) {
@@ -543,7 +543,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         }
 
         if (addContact && needAddException) {
-            checkShare = false;
+            checkShare = !NaConfig.INSTANCE.getDoNotShareMyPhoneNumber().Bool();
             items.add(UItem.asCheck(2, getString(R.string.AddContactShareNumber)).setChecked(checkShare));
             items.add(UItem.asShadow(formatString(R.string.AddContactShareNumberInfo, UserObject.getFirstName(user))));
         }

@@ -5,6 +5,8 @@ import android.view.WindowManager;
 
 import java.util.HashMap;
 
+import tw.nekomimi.nekogram.NekoXConfig;
+
 public class FlagSecureReason {
 
     private static HashMap<Window, Integer> currentSecureReasons;
@@ -74,7 +76,7 @@ public class FlagSecureReason {
     }
 
     public static boolean isSecuredNow(Window window) {
-        return false/*currentSecureReasons != null && currentSecureReasons.get(window) != null*/;
+        return currentSecureReasons != null && currentSecureReasons.get(window) != null && !NekoXConfig.disableFlagSecure;
     }
 
     public interface FlagSecureCondition {

@@ -1,247 +1,180 @@
 package tw.nekomimi.nekogram.helpers;
 
-import static org.telegram.ui.Components.Switch.SWITCH_STYLE_MD3;
-
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.PatternMatcher;
+import android.util.SparseIntArray;
 
 import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 
-import com.google.android.material.color.utilities.Blend;
-
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.NotificationCenter;
-import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.OKLCH;
 import org.telegram.ui.ActionBar.Theme;
-
-import java.util.HashMap;
-
-import xyz.nextalone.nagram.NaConfig;
 
 @RequiresApi(api = Build.VERSION_CODES.S)
 public class MonetHelper {
-    private static final float DARK_NAME_SOFTEN_RATIO = 0.22f;
-    private static final HashMap<String, Integer> ids = new HashMap<>() {{
-        put("a1_0", android.R.color.system_accent1_0);
-        put("a1_10", android.R.color.system_accent1_10);
-        put("a1_50", android.R.color.system_accent1_50);
-        put("a1_100", android.R.color.system_accent1_100);
-        put("a1_200", android.R.color.system_accent1_200);
-        put("a1_300", android.R.color.system_accent1_300);
-        put("a1_400", android.R.color.system_accent1_400);
-        put("a1_500", android.R.color.system_accent1_500);
-        put("a1_600", android.R.color.system_accent1_600);
-        put("a1_700", android.R.color.system_accent1_700);
-        put("a1_800", android.R.color.system_accent1_800);
-        put("a1_900", android.R.color.system_accent1_900);
-        put("a1_1000", android.R.color.system_accent1_1000);
-        put("a2_0", android.R.color.system_accent2_0);
-        put("a2_10", android.R.color.system_accent2_10);
-        put("a2_50", android.R.color.system_accent2_50);
-        put("a2_100", android.R.color.system_accent2_100);
-        put("a2_200", android.R.color.system_accent2_200);
-        put("a2_300", android.R.color.system_accent2_300);
-        put("a2_400", android.R.color.system_accent2_400);
-        put("a2_500", android.R.color.system_accent2_500);
-        put("a2_600", android.R.color.system_accent2_600);
-        put("a2_700", android.R.color.system_accent2_700);
-        put("a2_800", android.R.color.system_accent2_800);
-        put("a2_900", android.R.color.system_accent2_900);
-        put("a2_1000", android.R.color.system_accent2_1000);
-        put("a3_0", android.R.color.system_accent3_0);
-        put("a3_10", android.R.color.system_accent3_10);
-        put("a3_50", android.R.color.system_accent3_50);
-        put("a3_100", android.R.color.system_accent3_100);
-        put("a3_200", android.R.color.system_accent3_200);
-        put("a3_300", android.R.color.system_accent3_300);
-        put("a3_400", android.R.color.system_accent3_400);
-        put("a3_500", android.R.color.system_accent3_500);
-        put("a3_600", android.R.color.system_accent3_600);
-        put("a3_700", android.R.color.system_accent3_700);
-        put("a3_800", android.R.color.system_accent3_800);
-        put("a3_900", android.R.color.system_accent3_900);
-        put("a3_1000", android.R.color.system_accent3_1000);
-        put("n1_0", android.R.color.system_neutral1_0);
-        put("n1_10", android.R.color.system_neutral1_10);
-        put("n1_50", android.R.color.system_neutral1_50);
-        put("n1_100", android.R.color.system_neutral1_100);
-        put("n1_200", android.R.color.system_neutral1_200);
-        put("n1_300", android.R.color.system_neutral1_300);
-        put("n1_400", android.R.color.system_neutral1_400);
-        put("n1_500", android.R.color.system_neutral1_500);
-        put("n1_600", android.R.color.system_neutral1_600);
-        put("n1_700", android.R.color.system_neutral1_700);
-        put("n1_800", android.R.color.system_neutral1_800);
-        put("n1_900", android.R.color.system_neutral1_900);
-        put("n1_1000", android.R.color.system_neutral1_1000);
-        put("n2_0", android.R.color.system_neutral2_0);
-        put("n2_10", android.R.color.system_neutral2_10);
-        put("n2_50", android.R.color.system_neutral2_50);
-        put("n2_100", android.R.color.system_neutral2_100);
-        put("n2_200", android.R.color.system_neutral2_200);
-        put("n2_300", android.R.color.system_neutral2_300);
-        put("n2_400", android.R.color.system_neutral2_400);
-        put("n2_500", android.R.color.system_neutral2_500);
-        put("n2_600", android.R.color.system_neutral2_600);
-        put("n2_700", android.R.color.system_neutral2_700);
-        put("n2_800", android.R.color.system_neutral2_800);
-        put("n2_900", android.R.color.system_neutral2_900);
-        put("n2_1000", android.R.color.system_neutral2_1000);
-        put("monetRedLight", R.color.monetRedLight);
-        put("monetRedDark", R.color.monetRedDark);
-        put("monetRedCall", R.color.monetRedCall);
-        put("monetGreenCall", R.color.monetGreenCall);
+    private static final SparseIntArray IDS = new SparseIntArray() {{
+        put(1_1_0000, android.R.color.system_accent1_0);
+        put(1_1_0010, android.R.color.system_accent1_10);
+        put(1_1_0050, android.R.color.system_accent1_50);
+        put(1_1_0100, android.R.color.system_accent1_100);
+        put(1_1_0200, android.R.color.system_accent1_200);
+        put(1_1_0300, android.R.color.system_accent1_300);
+        put(1_1_0400, android.R.color.system_accent1_400);
+        put(1_1_0500, android.R.color.system_accent1_500);
+        put(1_1_0600, android.R.color.system_accent1_600);
+        put(1_1_0700, android.R.color.system_accent1_700);
+        put(1_1_0800, android.R.color.system_accent1_800);
+        put(1_1_0900, android.R.color.system_accent1_900);
+        put(1_1_1000, android.R.color.system_accent1_1000);
+        put(1_2_0000, android.R.color.system_accent2_0);
+        put(1_2_0010, android.R.color.system_accent2_10);
+        put(1_2_0050, android.R.color.system_accent2_50);
+        put(1_2_0100, android.R.color.system_accent2_100);
+        put(1_2_0200, android.R.color.system_accent2_200);
+        put(1_2_0300, android.R.color.system_accent2_300);
+        put(1_2_0400, android.R.color.system_accent2_400);
+        put(1_2_0500, android.R.color.system_accent2_500);
+        put(1_2_0600, android.R.color.system_accent2_600);
+        put(1_2_0700, android.R.color.system_accent2_700);
+        put(1_2_0800, android.R.color.system_accent2_800);
+        put(1_2_0900, android.R.color.system_accent2_900);
+        put(1_2_1000, android.R.color.system_accent2_1000);
+        put(1_3_0000, android.R.color.system_accent3_0);
+        put(1_3_0010, android.R.color.system_accent3_10);
+        put(1_3_0050, android.R.color.system_accent3_50);
+        put(1_3_0100, android.R.color.system_accent3_100);
+        put(1_3_0200, android.R.color.system_accent3_200);
+        put(1_3_0300, android.R.color.system_accent3_300);
+        put(1_3_0400, android.R.color.system_accent3_400);
+        put(1_3_0500, android.R.color.system_accent3_500);
+        put(1_3_0600, android.R.color.system_accent3_600);
+        put(1_3_0700, android.R.color.system_accent3_700);
+        put(1_3_0800, android.R.color.system_accent3_800);
+        put(1_3_0900, android.R.color.system_accent3_900);
+        put(1_3_1000, android.R.color.system_accent3_1000);
+        put(2_1_0000, android.R.color.system_neutral1_0);
+        put(2_1_0010, android.R.color.system_neutral1_10);
+        put(2_1_0050, android.R.color.system_neutral1_50);
+        put(2_1_0100, android.R.color.system_neutral1_100);
+        put(2_1_0200, android.R.color.system_neutral1_200);
+        put(2_1_0300, android.R.color.system_neutral1_300);
+        put(2_1_0400, android.R.color.system_neutral1_400);
+        put(2_1_0500, android.R.color.system_neutral1_500);
+        put(2_1_0600, android.R.color.system_neutral1_600);
+        put(2_1_0700, android.R.color.system_neutral1_700);
+        put(2_1_0800, android.R.color.system_neutral1_800);
+        put(2_1_0900, android.R.color.system_neutral1_900);
+        put(2_1_1000, android.R.color.system_neutral1_1000);
+        put(2_2_0000, android.R.color.system_neutral2_0);
+        put(2_2_0010, android.R.color.system_neutral2_10);
+        put(2_2_0050, android.R.color.system_neutral2_50);
+        put(2_2_0100, android.R.color.system_neutral2_100);
+        put(2_2_0200, android.R.color.system_neutral2_200);
+        put(2_2_0300, android.R.color.system_neutral2_300);
+        put(2_2_0400, android.R.color.system_neutral2_400);
+        put(2_2_0500, android.R.color.system_neutral2_500);
+        put(2_2_0600, android.R.color.system_neutral2_600);
+        put(2_2_0700, android.R.color.system_neutral2_700);
+        put(2_2_0800, android.R.color.system_neutral2_800);
+        put(2_2_0900, android.R.color.system_neutral2_900);
+        put(2_2_1000, android.R.color.system_neutral2_1000);
     }};
-    private static final HashMap<String, Integer> avatarBaseColors = new HashMap<>() {{
-        put("monetAvatarRed", 0xffFF845E);
-        put("monetAvatarOrange", 0xffFEBB5B);
-        put("monetAvatarViolet", 0xffB694F9);
-        put("monetAvatarGreen", 0xff9AD164);
-        put("monetAvatarCyan", 0xff5BCBE3);
-        put("monetAvatarBlue", 0xff5CAFFA);
-        put("monetAvatarPink", 0xffFF8AAC);
-        put("monetAvatarNameRed", 0xffCC5049);
-        put("monetAvatarNameOrange", 0xffD67722);
-        put("monetAvatarNameViolet", 0xff955CDB);
-        put("monetAvatarNameGreen", 0xff40A920);
-        put("monetAvatarNameCyan", 0xff309EBA);
-        put("monetAvatarNameBlue", 0xff368AD1);
-        put("monetAvatarNamePink", 0xffC7508B);
-        put("monetAvatarNameDarkRed", 0xffCC5049);
-        put("monetAvatarNameDarkOrange", 0xffD67722);
-        put("monetAvatarNameDarkViolet", 0xff955CDB);
-        put("monetAvatarNameDarkGreen", 0xff40A920);
-        put("monetAvatarNameDarkCyan", 0xff309EBA);
-        put("monetAvatarNameDarkBlue", 0xff368AD1);
-        put("monetAvatarNameDarkPink", 0xffC7508B);
-    }};
-    private static int lastMonetColor = 0;
+    private static final String ACTION_OVERLAY_CHANGED = "android.intent.action.OVERLAY_CHANGED";
+    private static final OverlayChangeReceiver overlayChangeReceiver = new OverlayChangeReceiver();
 
     public static int getColor(String color) {
-        try {
-            String rawColor = color == null ? "" : color.trim();
-            String baseColor = rawColor;
-            String darkenPercentValue = null;
+        return getColor(color, false);
+    }
 
-            int lastUnderscore = rawColor.lastIndexOf('_');
-            if (lastUnderscore > 0 && lastUnderscore < rawColor.length() - 1) {
-                String suffix = rawColor.substring(lastUnderscore + 1);
-                String candidateBase = rawColor.substring(0, lastUnderscore);
-                if (isDigitsOnly(suffix) && canResolveColor(candidateBase)) {
-                    baseColor = candidateBase;
-                    darkenPercentValue = suffix;
-                }
-            }
+    private static int adaptHue(int baseColor, int hueColor) {
+        var hueoklch = OKLCH.rgb2oklch(OKLCH.rgb(hueColor));
+        var oklch = OKLCH.rgb2oklch(OKLCH.rgb(baseColor));
+        oklch[2] = hueoklch[2];
+        if (Double.isNaN(hueoklch[2]) || hueoklch[1] < .08f) {
+            oklch[1] = hueoklch[1];
+        }
+        return OKLCH.rgb(OKLCH.oklch2rgb(oklch));
+    }
 
-            int resolvedColor = resolveColor(baseColor);
-            if (darkenPercentValue != null) {
-                resolvedColor = darkenByPercent(resolvedColor, Integer.parseInt(darkenPercentValue));
-            }
-            return resolvedColor;
-        } catch (Exception e) {
-            FileLog.e("Error loading color " + color, e);
+    public static int getColor(String rawColor, boolean amoled) {
+        if (rawColor.length() < 4) {
             return 0;
         }
-    }
-
-    private static boolean canResolveColor(String color) {
-        return ids.containsKey(color) || avatarBaseColors.containsKey(color);
-    }
-
-    private static int resolveColor(String color) {
-        Integer id = ids.get(color);
-        if (id != null) {
-            return ApplicationLoader.applicationContext.getColor(id);
-        }
-
-        Integer avatarBaseColor = avatarBaseColors.get(color);
-        if (avatarBaseColor != null) {
-            int harmonizedColor = getHarmonizedAvatarColor(avatarBaseColor);
-            if (color.startsWith("monetAvatarNameDark")) {
-                return softenColorForDarkText(harmonizedColor);
-            }
-            return harmonizedColor;
-        }
-
-        throw new IllegalArgumentException("Unknown Monet color token: " + color);
-    }
-
-    private static int getHarmonizedAvatarColor(int baseColor) {
-        int accentColor = resolveColor("a1_600");
-        return Blend.harmonize(baseColor, accentColor);
-    }
-
-    public static int harmonizeColor(int baseColor) {
-        return getHarmonizedAvatarColor(baseColor);
-    }
-
-    private static int softenColorForDarkText(int color) {
-        int neutralTextColor = resolveColor("n1_50");
-        return ColorUtils.blendARGB(color, neutralTextColor, DARK_NAME_SOFTEN_RATIO);
-    }
-
-    private static int darkenByPercent(int color, int percent) {
-        int normalizedPercent = Math.clamp(percent, 1, 100);
-        if (normalizedPercent == 100) {
-            return color;
-        }
-
-        float[] hsl = new float[3];
-        ColorUtils.colorToHSL(color, hsl);
-        hsl[2] = Math.clamp(hsl[2] * normalizedPercent / 100f, 0f, 1f);
-
-        return ColorUtils.setAlphaComponent(ColorUtils.HSLToColor(hsl), Color.alpha(color));
-    }
-
-    private static boolean isDigitsOnly(String value) {
-        for (int i = 0; i < value.length(); i++) {
-            if (!Character.isDigit(value.charAt(i))) {
-                return false;
+        var context = ApplicationLoader.applicationContext;
+        if (rawColor.startsWith("monet")) {
+            var primaryColor = context.getColor(android.R.color.system_accent1_400);
+            if (rawColor.startsWith("monetRed")) {
+                return adaptHue(primaryColor, Color.RED);
+            } else {
+                return adaptHue(primaryColor, Color.GREEN);
             }
         }
-        return !value.isEmpty();
+        var group = rawColor.charAt(0) == 'a' ? 1 : 2;
+        var palette = Integer.parseInt(rawColor.substring(1, 2));
+        var alphaStart = rawColor.indexOf("_", 3);
+        int shade;
+        int alpha;
+        if (alphaStart > 0) {
+            shade = Integer.parseInt(rawColor.substring(3, alphaStart));
+            alpha = Integer.parseInt(rawColor.substring(alphaStart + 1));
+        } else {
+            shade = Integer.parseInt(rawColor.substring(3));
+            alpha = -1;
+        }
+        if (amoled && group == 2 && palette == 1 && shade == 900) {
+            shade = 1000;
+        }
+        var key = group * 1_0_0000 + palette * 1_0000 + shade;
+        var id = IDS.get(key);
+        if (id == 0) {
+            return 0;
+        }
+        var color = context.getColor(id);
+        if (alpha != -1) {
+            color = ColorUtils.setAlphaComponent(color, alpha);
+        }
+        return color;
     }
 
-    public static boolean useMonetMd3Colors() {
-        return NaConfig.INSTANCE.getSwitchStyle().Int() == SWITCH_STYLE_MD3
-            && Theme.getActiveTheme() != null
-            && Theme.getActiveTheme().isMonet();
+    private static class OverlayChangeReceiver extends BroadcastReceiver {
+
+        public void register(Context context) {
+            IntentFilter packageFilter = new IntentFilter(ACTION_OVERLAY_CHANGED);
+            packageFilter.addDataScheme("package");
+            packageFilter.addDataSchemeSpecificPart("android", PatternMatcher.PATTERN_LITERAL);
+            context.registerReceiver(this, packageFilter);
+        }
+
+        public void unregister(Context context) {
+            context.unregisterReceiver(this);
+        }
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (ACTION_OVERLAY_CHANGED.equals(intent.getAction())) {
+                if (Theme.getActiveTheme().isMonet()) {
+                    Theme.applyTheme(Theme.getActiveTheme(), Theme.isCurrentThemeNight());
+                }
+            }
+        }
     }
 
-    /**
-     * Refresh Monet theme if the system color has changed.
-     * Called in LaunchActivity.onResume()
-     */
-    public static void refreshMonetThemeIfChanged() {
-        // Quick check: if the current theme is not a Monet theme, return directly
-        Theme.ThemeInfo activeTheme = Theme.getActiveTheme();
-        if (activeTheme == null || !activeTheme.isMonet()) {
-            lastMonetColor = 0; // Reset to detect correctly when switching back to Monet theme
-            return;
+    public static void registerReceiver(Context context) {
+        overlayChangeReceiver.register(context);
+    }
+
+    public static void unregisterReceiver(Context context) {
+        try {
+            overlayChangeReceiver.unregister(context);
+        } catch (IllegalArgumentException e) {
+            FileLog.e(e);
         }
-
-        int currentColor = getColor("a1_600");
-
-        // Record the color only on the first call, do not trigger refresh
-        if (lastMonetColor == 0) {
-            lastMonetColor = currentColor;
-            return;
-        }
-
-        // Return directly if the color has not changed
-        if (lastMonetColor == currentColor) {
-            return;
-        }
-
-        // Refresh theme
-        boolean isNight = Theme.isCurrentThemeNight();
-        Theme.applyTheme(activeTheme, isNight);
-        NotificationCenter.getGlobalInstance().postNotificationName(
-                NotificationCenter.needSetDayNightTheme, activeTheme, isNight, null, -1
-        );
-
-        lastMonetColor = currentColor;
     }
 }

@@ -252,7 +252,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
             imageView = new ImageView(context);
             imageView.setScaleType(ImageView.ScaleType.CENTER);
-            imageView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_dialogIcon), PorterDuff.Mode.MULTIPLY));
+            imageView.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_dialogIcon), PorterDuff.Mode.SRC_IN));
             addView(imageView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 40, Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT)));
 
             textView = new TextView(context);
@@ -1664,7 +1664,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
         AlertDialogCell cell = itemViews.get(item);
         cell.textView.setTextColor(color);
-        cell.imageView.setColorFilter(new PorterDuffColorFilter(icon, PorterDuff.Mode.MULTIPLY));
+        cell.imageView.setColorFilter(new PorterDuffColorFilter(icon, PorterDuff.Mode.SRC_IN));
     }
 
     public int getItemsCount() {
@@ -1762,6 +1762,13 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         return buttonsLayout;
     }
 
+    public void makeRed(int btn) {
+        TextView button = (TextView) getButton(btn);
+        if (button != null) {
+            button.setTextColor(getThemedColor(Theme.key_text_RedBold));
+        }
+    }
+
     public static class Builder {
 
         private AlertDialog alertDialog;
@@ -1820,6 +1827,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         }
 
         public Builder setItems(CharSequence[] items, int[] icons, final OnClickListener onClickListener) {
+            // TODO: NEKOX: MIG ICONS
             alertDialog.items = items;
             alertDialog.itemIcons = icons;
             alertDialog.onClickListener = onClickListener;

@@ -196,18 +196,11 @@ public class MessagePreviewParams {
     public TLRPC.WebPage webpage;
     public CharacterStyle currentLink;
 
-    public MessagePreviewParams(boolean secret, boolean noforwards, boolean monoforum) {
-        this.isSecret = secret;
-        this.noforwards = secret || noforwards;
-        this.monoforum = monoforum;
-    }
-
-    public MessagePreviewParams(boolean secret, boolean noforwards, boolean monoforum, boolean hideForwardSendersName, boolean hideCaption) {
+    public MessagePreviewParams(boolean secret, boolean noforwards, boolean monoforum, boolean hideForwardSendersName) {
         this.isSecret = secret;
         this.noforwards = secret || noforwards;
         this.monoforum = monoforum;
         this.hideForwardSendersName = hideForwardSendersName;
-        this.hideCaption = hideCaption;
     }
 
     public void updateReply(MessageObject replyMessageObject, MessageObject.GroupedMessages group, long dialogId, ChatActivity.ReplyQuote replyQuote) {

@@ -116,8 +116,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 
-import tw.nekomimi.nekogram.NekoConfig;
-
 public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
     public static final int TYPE_PIN_DIALOGS = 0;
     public static final int TYPE_PUBLIC_LINKS = 2;
@@ -507,7 +505,7 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
             recyclerListView.getOnItemClickListener().onItemClick(view, position);
             if (type != TYPE_BOOSTS_FOR_USERS) {
                 try {
-                    if (!NekoConfig.disableVibration.Bool()) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 } catch (Exception ignored) {}
             }
             return false;
@@ -829,7 +827,7 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
         updateButton();
         fireworksOverlay.start();
         try {
-            if (!NekoConfig.disableVibration.Bool()) fireworksOverlay.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            fireworksOverlay.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
         } catch (Exception ignored) {}
         headerView.boostCounterView.setCount(canApplyBoost.boostCount, true);
         recyclerListView.smoothScrollToPosition(0);
@@ -1788,7 +1786,7 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
             if (type == TYPE_FOLDERS) {
                 currentValue = MessagesController.getInstance(currentAccount).dialogFilters.size() - 1;
             } else if (type == TYPE_ACCOUNTS) {
-                currentValue = UserConfig.getActivatedAccountsCount();
+                currentValue = Math.min(UserConfig.getActivatedAccountsCount(), UserConfig.getMaxAccountCount());
             } else if (type == TYPE_PIN_DIALOGS) {
                 int pinnedCount = 0;
                 ArrayList<TLRPC.Dialog> dialogs = MessagesController.getInstance(currentAccount).getDialogs(0);
@@ -2454,7 +2452,7 @@ public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView imp
             limitParams.descriptionStrLocked = LocaleController.formatString("LimitReachedFileSizeLocked", R.string.LimitReachedFileSizeLocked, "2 GB");
         } else if (type == TYPE_ACCOUNTS) {
             limitParams.defaultLimit = UserConfig.MAX_ACCOUNT_DEFAULT_COUNT;
-            limitParams.premiumLimit = UserConfig.MAX_ACCOUNT_COUNT;
+            limitParams.premiumLimit = UserConfig.MAX_ACCOUNT_PREMIUM_COUNT;
             limitParams.icon = R.drawable.msg_limit_accounts;
             limitParams.descriptionStr = LocaleController.formatString("LimitReachedAccounts", R.string.LimitReachedAccounts, limitParams.defaultLimit, limitParams.premiumLimit);
             limitParams.descriptionStrPremium = LocaleController.formatString("LimitReachedAccountsPremium", R.string.LimitReachedAccountsPremium, limitParams.premiumLimit);

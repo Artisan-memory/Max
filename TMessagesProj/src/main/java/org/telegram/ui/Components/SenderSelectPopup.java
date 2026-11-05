@@ -54,6 +54,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import tw.nekomimi.nekogram.NekoConfig;
+import xyz.nextalone.nagram.NaConfig;
 
 public class SenderSelectPopup extends ActionBarPopupWindow {
     public final static float SPRING_STIFFNESS = 750f;
@@ -96,6 +97,7 @@ public class SenderSelectPopup extends ActionBarPopupWindow {
         ChatActivity parentFragment,
         MessagesController messagesController,
         boolean isChannel,
+        TLRPC.ChatFull chatFull,
         TLRPC.Peer defPeer,
         TLRPC.TL_channels_sendAsPeers sendAsPeers,
         OnSelectCallback selectCallback,
@@ -154,23 +156,23 @@ public class SenderSelectPopup extends ActionBarPopupWindow {
 
         List<TLRPC.TL_sendAsPeer> peers = sendAsPeers.peers;
 
-        // QuickToggleAnonymous Start
-        final TLRPC.Chat chat = defPeer == null ? null : MessagesController.getInstance(currentAccount).getChat(defPeer.channel_id);
-        if (ChatObject.isMegagroup(chat) && chat.creator) {
-            if (peers.stream().noneMatch(peer -> peer.peer.channel_id == chat.id)) {
-                peers.add(!peers.isEmpty() ? 1 : 0, new TLRPC.TL_sendAsPeer() {{
-                    peer = new TLRPC.TL_peerChannel() {{ channel_id = chat.id; }};
-                }});
-            }
+        if (NaConfig.INSTANCE.getQuickToggleAnonymous().Bool() && chatFull != null) {
+            var chat = messagesController.getChat(chatFull.id);
+            if (chat != null && ChatObject.isMegagroup(chat) && chat.creator) {
+                if (peers.stream().noneMatch(peer -> peer.peer.channel_id == chat.id)) {
+                    peers.add(peers.size() >= 1 ? 1 : 0, new TLRPC.TL_sendAsPeer() {{
+                        peer = new TLRPC.TL_peerChannel() {{ channel_id = chat.id; }};
+                    }});
+                }
 
-            var selfId = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser().id;
-            if (peers.stream().noneMatch(peer -> peer.peer.user_id == selfId)) {
-                peers.add(!peers.isEmpty() ? 1 : 0, new TLRPC.TL_sendAsPeer() {{
-                    peer = new TLRPC.TL_peerUser() {{ user_id = selfId; }};
-                }});
+                var selfId = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser().id;
+                if (peers.stream().noneMatch(peer -> peer.peer.user_id == selfId)) {
+                    peers.add(peers.size() >= 1 ? 1 : 0, new TLRPC.TL_sendAsPeer() {{
+                        peer = new TLRPC.TL_peerUser() {{ user_id = selfId; }};
+                    }});
+                }
             }
         }
-        // QuickToggleAnonymous End
 
         recyclerView = new RecyclerListView(context);
         layoutManager = new LinearLayoutManager(context);
@@ -255,9 +257,11 @@ public class SenderSelectPopup extends ActionBarPopupWindow {
                 return;
             }
             if (peerObj.premium_required && !UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
-                try {
-                    if (!NekoConfig.disableVibration.Bool()) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                } catch (Exception ignored) {}
+                if (!NekoConfig.disableVibration.Bool()) {
+                    try {
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                    } catch (Exception ignored) {}
+                }
 
                 WindowManager windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
                 if (bulletinContainer == null) {

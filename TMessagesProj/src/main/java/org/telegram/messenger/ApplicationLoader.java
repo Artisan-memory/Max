@@ -29,7 +29,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.PowerManager;
-import android.os.Process;
 import android.os.SystemClock;
 import android.telephony.TelephonyManager;
 import android.util.Log;
@@ -39,29 +38,30 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.GooglePlayServicesUtil;
-
 import org.json.JSONObject;
+import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.messenger.voip.VideoCapturerDevice;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.ForegroundDetector;
-import org.telegram.ui.Components.UpdateAppAlertDialog;
 import org.telegram.ui.Components.ItemOptions;
+import org.telegram.ui.Components.UpdateAppAlertDialog;
 import org.telegram.ui.Components.UpdateLayout;
 import org.telegram.ui.IUpdateLayout;
 import org.telegram.ui.LauncherIconController;
 
 import java.io.File;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
+
+import java.util.LinkedList;
 
 import tw.nekomimi.nekogram.NekoConfig;
-import tw.nekomimi.nekogram.utils.AndroidUtil;
+import tw.nekomimi.nekogram.helpers.AnalyticsHelper;
+import tw.nekomimi.nekogram.parts.SignturesKt;
+import tw.nekomimi.nekogram.utils.FileUtil;
 import xyz.nextalone.nagram.NaConfig;
-import com.google.firebase.crashlytics.FirebaseCrashlytics;
 
 import static android.os.Build.VERSION.SDK_INT;
 
@@ -73,9 +73,9 @@ public class ApplicationLoader extends Application {
 
     @SuppressLint("StaticFieldLeak")
     public static volatile Context applicationContext;
+
     public static volatile NetworkInfo currentNetworkInfo;
     public static volatile Handler applicationHandler;
-    public static final CountDownLatch countDownLatch = new CountDownLatch(1);
 
     private static ConnectivityManager connectivityManager;
     private static volatile boolean applicationInited = false;
@@ -96,16 +96,18 @@ public class ApplicationLoader extends Application {
     private static PushListenerController.IPushListenerServiceProvider pushProvider;
     private static IMapsProvider mapsProvider;
     private static ILocationServiceProvider locationServiceProvider;
-    private Thread.UncaughtExceptionHandler systemUncaughtExceptionHandler;
 
     @Override
     protected void attachBaseContext(Context base) {
-        systemUncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
         super.attachBaseContext(base);
         try {
             applicationContext = getApplicationContext();
         } catch (Throwable ignore) {
         }
+        Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
+            Log.e("nagram", "from " + thread.toString(), error);
+            AnalyticsHelper.captureException(error);
+        });
     }
 
     public static ILocationServiceProvider getLocationServiceProvider() {
@@ -115,24 +117,16 @@ public class ApplicationLoader extends Application {
         return locationServiceProvider;
     }
 
-    /*protected ILocationServiceProvider onCreateLocationServiceProvider() {
-        return new GoogleLocationProvider();
-    }*/
-
     public static IMapsProvider getMapsProvider() {
         if (mapsProvider == null) {
             if (NekoConfig.useOSMDroidMap.Bool())
-                mapsProvider = new OSMDroidMapsProvider();
+                mapsProvider = new LibreMapsProvider();
             else {
                 mapsProvider = new GoogleMapsProvider();
             }
         }
         return mapsProvider;
     }
-
-    /*protected IMapsProvider onCreateMapsProvider() {
-        return new GoogleMapsProvider();
-    }*/
 
     public static PushListenerController.IPushListenerServiceProvider getPushProvider() {
         if (pushProvider == null) {
@@ -141,24 +135,16 @@ public class ApplicationLoader extends Application {
         return pushProvider;
     }
 
-    /*protected PushListenerController.IPushListenerServiceProvider onCreatePushProvider() {
-        return PushListenerController.GooglePushListenerServiceProvider.INSTANCE;
-    }*/
-
     public static String getApplicationId() {
         return BuildConfig.APPLICATION_ID;
     }
-
-    /*protected String onGetApplicationId() {
-        return null;
-    }*/
 
     public static boolean isHuaweiStoreBuild() {
         return applicationLoaderInstance.isHuaweiBuild();
     }
 
     public static boolean isStandaloneBuild() {
-        return applicationLoaderInstance.isStandalone();
+        return true;
     }
 
     public static boolean isBetaBuild() {
@@ -174,33 +160,44 @@ public class ApplicationLoader extends Application {
     }
 
     protected boolean isStandalone() {
-        return true;
+        return false;
     }
 
     protected boolean isBeta() {
-        return BuildConfig.DEBUG;
+        return false;
     }
 
     protected boolean isAndroidTestEnv() {
         return false;
     }
 
-    public static File getFilesDirFixed() {
-        for (int a = 0; a < 10; a++) {
-            File path = ApplicationLoader.applicationContext.getFilesDir();
+    @SuppressLint("SdCardPath")
+    public static File getDataDirFixed() {
+        try {
+            File path = applicationContext.getFilesDir();
             if (path != null) {
-                return path;
+                return path.getParentFile();
             }
+        } catch (Exception ignored) {
         }
         try {
             ApplicationInfo info = applicationContext.getApplicationInfo();
-            File path = new File(info.dataDir, "files");
-            path.mkdirs();
-            return path;
-        } catch (Exception e) {
-            FileLog.e(e);
+            return new File(info.dataDir);
+        } catch (Exception ignored) {
         }
-        return new File("/data/data/" + BuildConfig.APPLICATION_ID + "/files");
+        return new File("/data/data/" + BuildConfig.APPLICATION_ID + "/");
+    }
+
+    public static File getFilesDirFixed() {
+        File filesDir = new File(getDataDirFixed(), "files");
+        FileUtil.initDir(filesDir);
+        return filesDir;
+    }
+
+    public static File getCacheDirFixed() {
+        File filesDir = new File(getDataDirFixed(), "cache");
+        FileUtil.initDir(filesDir);
+        return filesDir;
     }
 
     public static File getFilesDirFixed(String child) {
@@ -223,11 +220,14 @@ public class ApplicationLoader extends Application {
         applicationInited = true;
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
 
+        SharedConfig.loadConfig();
         try {
             LocaleController.getInstance(); //TODO improve
         } catch (Exception e) {
             e.printStackTrace();
         }
+        SharedPrefsHelper.init(applicationContext);
+        UserConfig.getInstance(0).loadConfig();
 
         try {
             connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -241,9 +241,14 @@ public class ApplicationLoader extends Application {
                     }
 
                     boolean isSlow = isConnectionSlow();
-                    for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                    for (int a : SharedConfig.activeAccounts) {
                         ConnectionsManager.getInstance(a).checkConnection();
                         FileLoader.getInstance(a).onNetworkChanged(isSlow);
+                    }
+
+                    if (SharedConfig.loginingAccount != -1) {
+                        ConnectionsManager.getInstance(SharedConfig.loginingAccount).checkConnection();
+                        FileLoader.getInstance(SharedConfig.loginingAccount).onNetworkChanged(isSlow);
                     }
                 }
             };
@@ -272,38 +277,51 @@ public class ApplicationLoader extends Application {
             e.printStackTrace();
         }
 
-        SharedConfig.loadConfig();
-        NekoConfig.init();
-        NaConfig.init();
-        SharedPrefsHelper.init(applicationContext);
-        FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(AndroidUtil.shouldEnableCrashlytics());
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            UserConfig.getInstance(a).loadConfig();
-            MessagesController.getInstance(a);
-            if (a == 0) {
-                SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(a).getCurrentTime() + "__";
-            } else {
-                ConnectionsManager.getInstance(a);
+        LinkedList<Runnable> postRun = new LinkedList<>();
+        for (int a : SharedConfig.activeAccounts) {
+            final int finalA = a;
+            Runnable initRunnable = () -> loadAccount(finalA);
+            if (finalA == UserConfig.selectedAccount) {
+                initRunnable.run();
+                ChatThemeController.getInstance(finalA);
             }
-            TLRPC.User user = UserConfig.getInstance(a).getCurrentUser();
-            if (user != null) {
-                MessagesController.getInstance(a).putUser(user, true);
-                SendMessagesHelper.getInstance(a).checkUnsentMessages();
-            }
+            else postRun.add(initRunnable);
         }
-
-        PushListenerController.reconcilePushRegistration();
-
+        for (Runnable runnable : postRun) {
+            Utilities.stageQueue.postRunnable(runnable);
+        }
         // init fcm
         initPushServices();
-        FileLog.d("app initied");
-
-        MediaController.getInstance();
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) { //TODO improve account
-            ContactsController.getInstance(a).checkAppAccount();
-            DownloadController.getInstance(a);
+        if (BuildVars.LOGS_ENABLED) {
+            FileLog.d("app initied");
         }
-        BillingController.getInstance().startConnection();
+    }
+
+    public static void loadAccount(int account) {
+        UserConfig inst = UserConfig.getInstance(account);
+        inst.loadConfig();
+        if (!inst.isClientActivated()) {
+            if (SharedConfig.activeAccounts.remove(account)) {
+                SharedConfig.saveAccounts();
+            }
+        }
+
+        MessagesController.getInstance(account);
+        if ("".equals(SharedConfig.pushStringStatus)) {
+            SharedConfig.pushStringStatus = "__FIREBASE_GENERATING_SINCE_" + ConnectionsManager.getInstance(account).getCurrentTime() + "__";
+        } else {
+            ConnectionsManager.getInstance(account);
+        }
+        TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
+        if (user != null) {
+            MessagesController.getInstance(account).putUser(user, true);
+        }
+        Utilities.stageQueue.postRunnable(() -> {
+            SendMessagesHelper.getInstance(account).checkUnsentMessages();
+            ContactsController.getInstance(account).checkAppAccount();
+            DownloadController.getInstance(account);
+        });
+//        BillingController.getInstance().startConnection();
     }
 
     public ApplicationLoader() {
@@ -316,32 +334,18 @@ public class ApplicationLoader extends Application {
         try {
             applicationContext = getApplicationContext();
         } catch (Throwable ignore) {
-
         }
 
         super.onCreate();
-        installCrashReportFilter();
+
+        // AndroidUtilities must be initialized before FileLog
+        final String helloWorld = AndroidUtilities.getHelloWorld();
 
         if (BuildVars.LOGS_ENABLED) {
+            FileLog.d(helloWorld);
             FileLog.d("app start time = " + (startTime = SystemClock.elapsedRealtime()));
             try {
-                final PackageInfo info = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
-                final String abi;
-                switch (info.versionCode % 10) {
-                    case 1:
-                    case 2:
-                        abi = "store bundled " + Build.CPU_ABI + " " + Build.CPU_ABI2;
-                        break;
-                    default:
-                    case 9:
-                        if (ApplicationLoader.isStandaloneBuild()) {
-                            abi = "direct " + Build.CPU_ABI + " " + Build.CPU_ABI2;
-                        } else {
-                            abi = "universal " + Build.CPU_ABI + " " + Build.CPU_ABI2;
-                        }
-                        break;
-                }
-                FileLog.d("buildVersion = " + String.format(Locale.US, "v%s (%d[%d]) %s", info.versionName, info.versionCode / 10, info.versionCode % 10, abi));
+                FileLog.d("buildVersion = " + ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0).versionCode);
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -351,6 +355,8 @@ public class ApplicationLoader extends Application {
             applicationContext = getApplicationContext();
         }
 
+        Utilities.stageQueue.postRunnable(() -> SignturesKt.checkMT(this));
+
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
 
         try {
@@ -358,6 +364,9 @@ public class ApplicationLoader extends Application {
         } catch (UnsatisfiedLinkError error) {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
+
+        AnalyticsHelper.start(this);
+
         new ForegroundDetector(this) {
             @Override
             public void onActivityStarted(Activity activity) {
@@ -368,22 +377,41 @@ public class ApplicationLoader extends Application {
                 }
             }
         };
+        if (BuildConfig.DEBUG) {
+            new ANRDetector(FileLog::dumpANR);
+        }
+
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("load libs time = " + (SystemClock.elapsedRealtime() - startTime));
         }
 
         applicationHandler = new Handler(applicationContext.getMainLooper());
 
-        org.osmdroid.config.Configuration.getInstance().setUserAgentValue("Telegram-FOSS ( NekoX ) " + BuildConfig.VERSION_NAME);
-        org.osmdroid.config.Configuration.getInstance().setOsmdroidBasePath(new File(ApplicationLoader.applicationContext.getCacheDir(), "osmdroid"));
-
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
+
+        //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
+        //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);
+        //}
     }
+
+    private final Runnable debugEverySecondChecks = () -> AndroidUtilities.runOnUIThread(() -> {
+        NotificationCenter.sanitize();
+    });
 
     // Local Push Service, TFoss implementation
     public static void startPushService() {
         Utilities.stageQueue.postRunnable(ApplicationLoader::startPushServiceInternal);
+    }
+
+    private static Intent createNotificationsServiceIntent() {
+        Intent intent = new Intent(applicationContext, NotificationsService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && NaConfig.INSTANCE.getPushServiceTypeInAppDialog().Bool()) {
+            intent.setAction(NotificationsService.ACTION_START_FOREGROUND);
+        } else {
+            intent.setAction(NotificationsService.ACTION_START_BACKGROUND);
+        }
+        return intent;
     }
 
     private static void startPushServiceInternal() {
@@ -393,7 +421,7 @@ public class ApplicationLoader extends Application {
         SharedPreferences preferences = MessagesController.getNotificationsSettings(UserConfig.selectedAccount);
         boolean enabled;
         if (preferences.contains("pushService")) {
-            enabled = preferences.getBoolean("pushService", true);
+            enabled = preferences.getBoolean("pushService", false);
         } else {
             enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
             SharedPreferences.Editor editor = preferences.edit();
@@ -406,17 +434,16 @@ public class ApplicationLoader extends Application {
             AndroidUtilities.runOnUIThread(() -> {
                 try {
                     Log.d("TFOSS", "Starting push service...");
-                    if (NaConfig.INSTANCE.getPushServiceTypeInAppDialog().Bool()) {
-                        applicationContext.startForegroundService(new Intent(applicationContext, NotificationsService.class));
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && NaConfig.INSTANCE.getPushServiceTypeInAppDialog().Bool()) {
+                        applicationContext.startForegroundService(createNotificationsServiceIntent());
                     } else {
-                        applicationContext.startService(new Intent(applicationContext, NotificationsService.class));
+                        applicationContext.startService(createNotificationsServiceIntent());
                     }
 
                     Log.d("TFOSS", "Trying to start push service every 10 minutes");
                     // Telegram-FOSS: unconditionally enable push service
                     AlarmManager am = (AlarmManager) applicationContext.getSystemService(Context.ALARM_SERVICE);
-                    Intent i = new Intent(applicationContext, NotificationsService.class);
-                    pendingIntent = PendingIntent.getBroadcast(applicationContext, 0, i, PendingIntent.FLAG_IMMUTABLE);
+                    pendingIntent = PendingIntent.getService(applicationContext, 0, createNotificationsServiceIntent(), PendingIntent.FLAG_IMMUTABLE);
 
                     am.cancel(pendingIntent);
                     am.setInexactRepeating(AlarmManager.RTC_WAKEUP, System.currentTimeMillis(), 10 * 60 * 1000, pendingIntent);
@@ -426,28 +453,15 @@ public class ApplicationLoader extends Application {
             });
 
         } else AndroidUtilities.runOnUIThread(() -> {
-            applicationContext.stopService(new Intent(applicationContext, NotificationsService.class));
+            applicationContext.stopService(createNotificationsServiceIntent());
 
-            PendingIntent pintent = PendingIntent.getService(applicationContext, 0, new Intent(applicationContext, NotificationsService.class), PendingIntent.FLAG_MUTABLE);
+            PendingIntent pintent = PendingIntent.getService(applicationContext, 0, createNotificationsServiceIntent(), PendingIntent.FLAG_MUTABLE);
             AlarmManager alarm = (AlarmManager)applicationContext.getSystemService(Context.ALARM_SERVICE);
             alarm.cancel(pintent);
             if (pendingIntent != null) {
                 alarm.cancel(pendingIntent);
             }
         });
-    }
-
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {
-        super.onConfigurationChanged(newConfig);
-        try {
-            LocaleController.getInstance().onDeviceConfigurationChange(newConfig);
-            AndroidUtilities.checkDisplaySize(applicationContext, newConfig);
-            VideoCapturerDevice.checkScreenCapturerSize();
-            AndroidUtilities.resetTabletFlag();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     private static void initPushServices() {
@@ -465,15 +479,18 @@ public class ApplicationLoader extends Application {
         }, 1000);
     }
 
-    /*private boolean checkPlayServices() {
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
         try {
-            int resultCode = GooglePlayServicesUtil.isGooglePlayServicesAvailable(this);
-            return resultCode == ConnectionResult.SUCCESS;
+            LocaleController.getInstance().onDeviceConfigurationChange(newConfig);
+            AndroidUtilities.checkDisplaySize(applicationContext, newConfig);
+            VideoCapturerDevice.checkScreenCapturerSize();
+            AndroidUtilities.resetTabletFlag();
         } catch (Exception e) {
-            FileLog.e(e);
+            e.printStackTrace();
         }
-        return true;
-    }*/
+    }
 
     private static long lastNetworkCheck = -1;
     private static void ensureCurrentNetworkGet() {
@@ -666,17 +683,17 @@ public class ApplicationLoader extends Application {
         return result;
     }
 
-    public static void startAppCenter(Activity context) {
-        applicationLoaderInstance.startAppCenterInternal(context);
-    }
-
-    public static void checkForUpdates() {
-        applicationLoaderInstance.checkForUpdatesInternal();
-    }
-
-    public static void appCenterLog(Throwable e) {
-        applicationLoaderInstance.appCenterLogInternal(e);
-    }
+//    public static void startAppCenter(Activity context) {
+//        applicationLoaderInstance.startAppCenterInternal(context);
+//    }
+//
+//    public static void checkForUpdates() {
+//        applicationLoaderInstance.checkForUpdatesInternal();
+//    }
+//
+//    public static void appCenterLog(Throwable e) {
+//        applicationLoaderInstance.appCenterLogInternal(e);
+//    }
 
     protected void appCenterLogInternal(Throwable e) {
 
@@ -699,7 +716,11 @@ public class ApplicationLoader extends Application {
     }
 
     public boolean checkApkInstallPermissions(final Context context) {
-        return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ApplicationLoader.applicationContext.getPackageManager().canRequestPackageInstalls()) {
+            AlertsCreator.createApkRestrictedDialog(context, null).show();
+            return false;
+        }
+        return true;
     }
 
     public boolean openApkInstall(Activity activity, TLRPC.Document document) {
@@ -816,22 +837,5 @@ public class ApplicationLoader extends Application {
     }
     public File getDownloadedUpdateFile() {
         return null;
-    }
-
-    private void installCrashReportFilter() {
-        Thread.UncaughtExceptionHandler crashlyticsHandler = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
-            if (AndroidUtil.shouldReportCrashToCrashlytics(error)) {
-                if (crashlyticsHandler != null) {
-                    crashlyticsHandler.uncaughtException(thread, error);
-                    return;
-                }
-            } else if (systemUncaughtExceptionHandler != null) {
-                systemUncaughtExceptionHandler.uncaughtException(thread, error);
-                return;
-            }
-            Process.killProcess(Process.myPid());
-            System.exit(10);
-        });
     }
 }

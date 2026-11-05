@@ -5,29 +5,40 @@
 #include <inttypes.h>
 #include <stdlib.h>
 #include <openssl/aes.h>
+#include <openssl/aes_ige.h>
 #include <openssl/evp.h>
 #include <unistd.h>
 #include <dirent.h>
 #include <sys/stat.h>
 #include <time.h>
+#include "integrity.h"
 
 int registerNativeTgNetFunctions(JavaVM *vm, JNIEnv *env);
 int videoOnJNILoad(JavaVM *vm, JNIEnv *env);
 int tgvoipOnJNILoad(JavaVM *vm, JNIEnv *env);
+int ffmpegOnJNILoad(JavaVM *vm, JNIEnv *env);
 
 jint JNI_OnLoad(JavaVM *vm, void *reserved) {
 	JNIEnv *env = 0;
     srand(time(NULL));
-
+    
 	if ((*vm)->GetEnv(vm, (void **) &env, JNI_VERSION_1_6) != JNI_OK) {
 		return -1;
 	}
+
+    if (verifySign(env) != JNI_OK) {
+        return JNI_ERR;
+    }
 
     if (videoOnJNILoad(vm, env) != JNI_TRUE) {
         return -1;
     }
 
     if (registerNativeTgNetFunctions(vm, env) != JNI_TRUE) {
+        return -1;
+    }
+
+    if (ffmpegOnJNILoad(vm, env) != JNI_TRUE) {
         return -1;
     }
 

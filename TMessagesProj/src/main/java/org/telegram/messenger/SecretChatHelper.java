@@ -36,10 +36,6 @@ import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
 
 import tw.nekomimi.nekogram.utils.AlertUtil;
-import xyz.nextalone.nagram.NaConfig;
-import com.radolyn.ayugram.AyuConstants;
-import com.radolyn.ayugram.messages.AyuMessagesController;
-import com.radolyn.ayugram.messages.AyuSavePreferences;
 
 public class SecretChatHelper extends BaseController {
 
@@ -86,15 +82,15 @@ public class SecretChatHelper extends BaseController {
     private ArrayList<Long> pendingEncMessagesToDelete = new ArrayList<>();
     private boolean startingSecretChat = false;
 
-    private static volatile SecretChatHelper[] Instance = new SecretChatHelper[UserConfig.MAX_ACCOUNT_COUNT];
+    private static SparseArray<SecretChatHelper> Instance = new SparseArray<>();
 
     public static SecretChatHelper getInstance(int num) {
-        SecretChatHelper localInstance = Instance[num];
+        SecretChatHelper localInstance = Instance.get(num);
         if (localInstance == null) {
             synchronized (SecretChatHelper.class) {
-                localInstance = Instance[num];
+                localInstance = Instance.get(num);
                 if (localInstance == null) {
-                    Instance[num] = localInstance = new SecretChatHelper(num);
+                    Instance.put(num, localInstance = new SecretChatHelper(num));
                 }
             }
         }
@@ -255,10 +251,7 @@ public class SecretChatHelper extends BaseController {
             });
         }
         if (newChat instanceof TLRPC.TL_encryptedChatDiscarded && newChat.history_deleted) {
-            // don't delete encrypted chat dialog if save deleted messages is enabled
-            if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
-                AndroidUtilities.runOnUIThread(() -> getMessagesController().deleteDialog(dialog_id, 0));
-            }
+            AndroidUtilities.runOnUIThread(() -> getMessagesController().deleteDialog(dialog_id, 0));
         }
     }
 
@@ -1149,15 +1142,22 @@ public class SecretChatHelper extends BaseController {
                     return newMessage;
                 } else if (serviceMessage.action instanceof TLRPC.TL_decryptedMessageActionFlushHistory) {
                     long did = DialogObject.makeEncryptedDialogId(chat.id);
-                    // save all messages before flushing encrypted chat history
-                    if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
-                        getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                            saveAllMessagesFromEncryptedChat(did);
-                            AndroidUtilities.runOnUIThread(() -> performFlushEncryptedHistory(did));
-                        });
-                    } else {
-                        AndroidUtilities.runOnUIThread(() -> performFlushEncryptedHistory(did));
-                    }
+                    AndroidUtilities.runOnUIThread(() -> {
+                        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(did);
+                        if (dialog != null) {
+                            dialog.unread_count = 0;
+                            getMessagesController().dialogMessage.remove(dialog.id);
+                        }
+                        getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
+                            getNotificationsController().processReadMessages(null, did, 0, Integer.MAX_VALUE, false);
+                            LongSparseIntArray dialogsToUpdate = new LongSparseIntArray(1);
+                            dialogsToUpdate.put(did, 0);
+                            getNotificationsController().processDialogsUpdateRead(dialogsToUpdate);
+                        }));
+                        getMessagesStorage().deleteDialog(did, 1);
+                        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                        getNotificationCenter().postNotificationName(NotificationCenter.removeAllMessagesFromDialog, did, false, null);
+                    });
                     return null;
                 } else if (serviceMessage.action instanceof TLRPC.TL_decryptedMessageActionDeleteMessages) {
                     if (!serviceMessage.action.random_ids.isEmpty()) {
@@ -1365,42 +1365,56 @@ public class SecretChatHelper extends BaseController {
         return newMsg;
     }
 
-    private void resendMessages(int startSeq, int endSeq, TLRPC.EncryptedChat encryptedChat) {
-        if (encryptedChat == null || endSeq - startSeq < 0) {
+    private void resendMessages(int startSeq_, int endSeq_, TLRPC.EncryptedChat encryptedChat) {
+        if (encryptedChat == null) {
             return;
         }
-        if (endSeq - startSeq > 10000) {
+
+        final long startSeq = startSeq_;
+        final long endSeq = endSeq_;
+        final long range = endSeq - startSeq;
+        if (startSeq < 0 || endSeq < 0 || endSeq >= Integer.MAX_VALUE || range < 0 || range > 10_000L) {
             return;
         }
+
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
             try {
-                int sSeq = startSeq;
-                if (encryptedChat.admin_id == getUserConfig().getClientUserId() && sSeq % 2 == 0) {
-                    sSeq++;
+                long sSeqLong = startSeq;
+                if (encryptedChat.admin_id == getUserConfig().getClientUserId() && (sSeqLong & 1L) == 0L) {
+                    sSeqLong++;
                 }
 
-                SQLiteCursor cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US, "SELECT uid FROM requested_holes WHERE uid = %d AND ((seq_out_start >= %d AND %d <= seq_out_end) OR (seq_out_start >= %d AND %d <= seq_out_end))", encryptedChat.id, sSeq, sSeq, endSeq, endSeq));
+                if (sSeqLong > endSeq) {
+                    return;
+                }
+
+                final int sSeq = (int) sSeqLong;
+                final int safeEndSeq = (int) endSeq;
+                SQLiteCursor cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US, "SELECT uid FROM requested_holes WHERE uid = %d AND ((seq_out_start >= %d AND %d <= seq_out_end) OR (seq_out_start >= %d AND %d <= seq_out_end))", encryptedChat.id, sSeq, sSeq, safeEndSeq, safeEndSeq));
                 boolean exists = cursor.next();
                 cursor.dispose();
                 if (exists) {
                     return;
                 }
 
-                long dialog_id = DialogObject.makeEncryptedDialogId(encryptedChat.id);
+                long dialogId = DialogObject.makeEncryptedDialogId(encryptedChat.id);
                 SparseArray<TLRPC.Message> messagesToResend = new SparseArray<>();
                 ArrayList<TLRPC.Message> messages = new ArrayList<>();
-                for (int a = sSeq; a <= endSeq; a += 2) {
-                    messagesToResend.put(a, null);
+                for (long seq = sSeqLong; seq <= endSeq; seq += 2L) {
+                    messagesToResend.put((int) seq, null);
                 }
-                cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US, "SELECT m.data, r.random_id, s.seq_in, s.seq_out, m.ttl, s.mid FROM messages_seq as s LEFT JOIN randoms_v2 as r ON r.mid = s.mid LEFT JOIN messages_v2 as m ON m.mid = s.mid WHERE m.uid = %d AND m.out = 1 AND s.seq_out >= %d AND s.seq_out <= %d ORDER BY seq_out ASC", dialog_id, sSeq, endSeq));
+
+                cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US, "SELECT m.data, r.random_id, s.seq_in, s.seq_out, m.ttl, s.mid FROM messages_seq as s LEFT JOIN randoms_v2 as r ON r.mid = s.mid LEFT JOIN messages_v2 as m ON m.mid = s.mid WHERE m.uid = %d AND m.out = 1 AND s.seq_out >= %d AND s.seq_out <= %d ORDER BY seq_out ASC", dialogId, sSeq, safeEndSeq));
+
                 while (cursor.next()) {
                     TLRPC.Message message;
-                    long random_id = cursor.longValue(1);
-                    if (random_id == 0) {
-                        random_id = Utilities.random.nextLong();
+                    long randomId = cursor.longValue(1);
+                    if (randomId == 0) {
+                        randomId = Utilities.random.nextLong();
                     }
-                    int seq_in = cursor.intValue(2);
-                    int seq_out = cursor.intValue(3);
+
+                    int seqIn = cursor.intValue(2);
+                    int seqOut = cursor.intValue(3);
                     int mid = cursor.intValue(5);
 
                     NativeByteBuffer data = cursor.byteBufferValue(0);
@@ -1408,21 +1422,23 @@ public class SecretChatHelper extends BaseController {
                         message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                         message.readAttachPath(data, getUserConfig().clientUserId);
                         data.reuse();
-                        message.random_id = random_id;
-                        message.dialog_id = dialog_id;
-                        message.seq_in = seq_in;
-                        message.seq_out = seq_out;
+
+                        message.random_id = randomId;
+                        message.dialog_id = dialogId;
+                        message.seq_in = seqIn;
+                        message.seq_out = seqOut;
                         message.ttl = cursor.intValue(4);
                     } else {
-                        message = createDeleteMessage(mid, seq_out, seq_in, random_id, encryptedChat);
+                        message = createDeleteMessage(mid, seqOut, seqIn, randomId, encryptedChat);
                     }
                     messages.add(message);
-                    messagesToResend.remove(seq_out);
+                    messagesToResend.remove(seqOut);
                 }
                 cursor.dispose();
+
                 if (messagesToResend.size() != 0) {
-                    for (int a = 0; a < messagesToResend.size(); a++) {
-                        int seq = messagesToResend.keyAt(a);
+                    for (int i = 0; i < messagesToResend.size(); i++) {
+                        int seq = messagesToResend.keyAt(i);
                         messages.add(createDeleteMessage(getUserConfig().getNewMessageId(), seq, seq + 1, Utilities.random.nextLong(), encryptedChat));
                     }
                     getUserConfig().saveConfig(false);
@@ -1432,8 +1448,8 @@ public class SecretChatHelper extends BaseController {
                 encryptedChats.add(encryptedChat);
 
                 AndroidUtilities.runOnUIThread(() -> {
-                    for (int a = 0; a < messages.size(); a++) {
-                        TLRPC.Message message = messages.get(a);
+                    for (int i = 0; i < messages.size(); i++) {
+                        TLRPC.Message message = messages.get(i);
                         MessageObject messageObject = new MessageObject(currentAccount, message, false, true);
                         messageObject.resendAsIs = true;
                         getSendMessagesHelper().retrySendMessage(messageObject, true, 0);
@@ -1441,7 +1457,7 @@ public class SecretChatHelper extends BaseController {
                 });
 
                 getSendMessagesHelper().processUnsentMessages(messages, null, new ArrayList<>(), new ArrayList<>(), encryptedChats);
-                getMessagesStorage().getDatabase().executeFast(String.format(Locale.US, "REPLACE INTO requested_holes VALUES(%d, %d, %d)", encryptedChat.id, sSeq, endSeq)).stepThis().dispose();
+                getMessagesStorage().getDatabase().executeFast(String.format(Locale.US, "REPLACE INTO requested_holes VALUES(%d, %d, %d)", encryptedChat.id, sSeq, safeEndSeq)).stepThis().dispose();
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -2024,7 +2040,7 @@ public class SecretChatHelper extends BaseController {
                                     FileLog.e(e);
                                 }
                                 AlertDialog.Builder builder = new AlertDialog.Builder(context);
-                                builder.setTitle(LocaleController.getString(R.string.NagramX));
+                                builder.setTitle(LocaleController.getString(R.string.AppName));
                                 builder.setMessage(LocaleController.getString(R.string.CreateEncryptedChatError));
                                 builder.setPositiveButton(LocaleController.getString(R.string.OK), null);
                                 builder.show().setCanceledOnTouchOutside(true);
@@ -2054,62 +2070,4 @@ public class SecretChatHelper extends BaseController {
             //don't promt
         }
     }
-
-    // save deleted start
-    private void saveAllMessagesFromEncryptedChat(long dialogId) {
-        SQLiteCursor cursor = null;
-        NativeByteBuffer data = null;
-        try {
-            var ayuMessagesController = AyuMessagesController.getInstance();
-            cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT data FROM messages_v2 WHERE uid = " + dialogId);
-            ArrayList<Integer> savedMessageIds = new ArrayList<>();
-            while (cursor.next()) {
-                data = cursor.byteBufferValue(0);
-                if (data != null) {
-                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                    if (message != null) {
-                        message.readAttachPath(data, getUserConfig().clientUserId);
-                        message.dialog_id = dialogId;
-                        var prefs = new AyuSavePreferences(message, currentAccount);
-                        prefs.setDialogId(dialogId);
-                        ayuMessagesController.onMessageDeleted(prefs, false);
-                        savedMessageIds.add(message.id);
-                    }
-                    data.reuse();
-                }
-            }
-            if (!savedMessageIds.isEmpty()) {
-                AndroidUtilities.runOnUIThread(() -> {
-                    getNotificationCenter().postNotificationName(AyuConstants.MESSAGES_DELETED_NOTIFICATION, dialogId, savedMessageIds);
-                });
-            }
-        } catch (Exception e) {
-            FileLog.e("saveAllMessagesFromEncryptedChat", e);
-        } finally {
-            if (cursor != null) {
-                cursor.dispose();
-            }
-            if (data != null) {
-                data.reuse();
-            }
-        }
-    }
-
-    private void performFlushEncryptedHistory(long did) {
-        TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(did);
-        if (dialog != null) {
-            dialog.unread_count = 0;
-            getMessagesController().dialogMessage.remove(dialog.id);
-        }
-        getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
-            getNotificationsController().processReadMessages(null, did, 0, Integer.MAX_VALUE, false);
-            LongSparseIntArray dialogsToUpdate = new LongSparseIntArray(1);
-            dialogsToUpdate.put(did, 0);
-            getNotificationsController().processDialogsUpdateRead(dialogsToUpdate);
-        }));
-        getMessagesStorage().deleteDialog(did, 1);
-        getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
-        getNotificationCenter().postNotificationName(NotificationCenter.removeAllMessagesFromDialog, did, false, null);
-    }
-    // save deleted end
 }

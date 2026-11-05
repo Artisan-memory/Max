@@ -2,6 +2,7 @@ package org.telegram.ui.Business;
 
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import android.util.SparseArray;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -22,20 +23,16 @@ import java.util.ArrayList;
 
 public class TimezonesController {
 
-    private static volatile TimezonesController[] Instance = new TimezonesController[UserConfig.MAX_ACCOUNT_COUNT];
-    private static final Object[] lockObjects = new Object[UserConfig.MAX_ACCOUNT_COUNT];
-    static {
-        for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
-            lockObjects[i] = new Object();
-        }
-    }
+    private static volatile SparseArray<TimezonesController> Instance = new SparseArray<>();
+    private static final Object lockObject = new Object();
+
     public static TimezonesController getInstance(int num) {
-        TimezonesController localInstance = Instance[num];
+        TimezonesController localInstance = Instance.get(num);
         if (localInstance == null) {
-            synchronized (lockObjects[num]) {
-                localInstance = Instance[num];
+            synchronized (lockObject) {
+                localInstance = Instance.get(num);
                 if (localInstance == null) {
-                    Instance[num] = localInstance = new TimezonesController(num);
+                    Instance.put(num, localInstance = new TimezonesController(num));
                 }
             }
         }

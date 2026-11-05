@@ -1,390 +1,409 @@
 package tw.nekomimi.nekogram.settings;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
-import android.os.Build;
-import android.util.TypedValue;
-import android.view.Gravity;
+import android.content.Intent;
+import android.net.Uri;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.view.ViewGroup;
+import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.radolyn.ayugram.AyuConstants;
-import com.radolyn.ayugram.database.AyuData;
-import com.radolyn.ayugram.messages.AyuMessagesController;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.MediaController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.SharedConfig;
-import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
-import org.telegram.ui.ActionBar.ActionBarLayout;
 import org.telegram.ui.ActionBar.AlertDialog;
-import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.TextCell;
-import org.telegram.ui.Cells.TextCheckBoxCell;
+import org.telegram.ui.ActionBar.ThemeDescription;
+import org.telegram.ui.Cells.EmptyCell;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.NotificationsCheckCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Cells.TextDetailSettingsCell;
+import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.AlertsCreator;
-import org.telegram.ui.Components.BlurredRecyclerView;
-import org.telegram.ui.Components.BulletinFactory;
-import org.telegram.ui.Components.ItemOptions;
-import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UndoView;
+import org.telegram.ui.SettingsActivity;
 
 import java.io.File;
-import java.io.IOException;
+import java.io.FileInputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.regex.Pattern;
 
 import kotlin.Unit;
+
+import tw.nekomimi.nekogram.NekoXConfig;
+import tw.nekomimi.nekogram.ui.PopupBuilder;
+import tw.nekomimi.nekogram.utils.FileUtil;
+import tw.nekomimi.nekogram.utils.ZipUtil;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.config.CellGroup;
 import tw.nekomimi.nekogram.config.cell.AbstractConfigCell;
-import tw.nekomimi.nekogram.config.cell.ConfigCellCustom;
-import tw.nekomimi.nekogram.config.cell.ConfigCellDivider;
-import tw.nekomimi.nekogram.config.cell.ConfigCellHeader;
-import tw.nekomimi.nekogram.config.cell.ConfigCellSelectBox;
-import tw.nekomimi.nekogram.config.cell.ConfigCellText;
-import tw.nekomimi.nekogram.config.cell.ConfigCellTextCheck;
-import tw.nekomimi.nekogram.config.cell.ConfigCellTextCheckIcon;
-import tw.nekomimi.nekogram.config.cell.ConfigCellTextInput;
-import tw.nekomimi.nekogram.filters.RegexFiltersSettingActivity;
-import tw.nekomimi.nekogram.ui.PopupBuilder;
-import tw.nekomimi.nekogram.ui.cells.HeaderCell;
-import tw.nekomimi.nekogram.utils.ShareUtil;
+import tw.nekomimi.nekogram.config.cell.*;
 import xyz.nextalone.nagram.NaConfig;
+import xyz.nextalone.nagram.helper.ExternalStickerCacheHelper;
 
 @SuppressLint("RtlHardcoded")
-@SuppressWarnings("unused")
 public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity {
 
-    private ListAdapter listAdapter;
-
-    @Override
-    protected RecyclerListView.SelectionAdapter getListAdapter() {
-        return listAdapter;
-    }
-
-    @Override
-    protected CellGroup getCellGroup() {
-        return cellGroup;
-    }
-
-    @Override
-    protected String getSettingsPrefix() {
-        return "experimental";
-    }
-
     private AnimatorSet animatorSet;
+
     private boolean sensitiveCanChange = false;
     private boolean sensitiveEnabled = false;
 
-    private final CellGroup cellGroup = new CellGroup(this);
+    private final CellGroup a = cellGroup = new CellGroup(this);
 
-    // General
-    private final AbstractConfigCell headerGeneral = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.General)));
-    private final AbstractConfigCell backAnimationStyleRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getBackAnimationStyle(),
-            Build.VERSION.SDK_INT >= 34 ? new String[]{
-                    getString(R.string.BackAnimationClassic),
-                    getString(R.string.BackAnimationSpring),
-                    getString(R.string.BackAnimationPredictive),
-            } : new String[]{
-                    getString(R.string.BackAnimationClassic),
-                    getString(R.string.BackAnimationSpring),
-            }, null));
-    private final AbstractConfigCell springAnimationCrossfadeRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSpringAnimationCrossfade()));
+    private final AbstractConfigCell header1 = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("Experiment")));
     private final AbstractConfigCell localPremiumRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.localPremium));
-    private final AbstractConfigCell unlimitedPinnedDialogsRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.unlimitedPinnedDialogs, getString(R.string.UnlimitedPinnedDialogsAbout)));
-    private final AbstractConfigCell unlimitedFavedStickersRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.unlimitedFavedStickers, getString(R.string.UnlimitedFavoredStickersAbout)));
-    private final AbstractConfigCell dividerGeneral = cellGroup.appendCell(new ConfigCellDivider());
+//    private final AbstractConfigCell useSystemEmojiRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useSystemEmoji));
+//    private final AbstractConfigCell useCustomEmojiRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useCustomEmoji));
+    private final AbstractConfigCell localQuoteColorRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseLocalQuoteColor()));
+    private final AbstractConfigCell channelAliasRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.channelAlias));
+    private final AbstractConfigCell showChannelIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowChannelIcon()));
+    private final AbstractConfigCell customCustomChannelLabelRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getCustomChannelLabel(),
+            null, null,
+            (input) -> input.isEmpty() ? (String) NaConfig.INSTANCE.getCustomChannelLabel().defaultValue : input));
+    private final AbstractConfigCell externalGhostModeRow = cellGroup.appendCell(new ConfigCellText("GhostMode", () -> {
+        presentFragment(new NekoGhostModeActivity());
+    }));
 
-    // Connections
-    private final AbstractConfigCell headerConnection = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.Connection)));
-    private final AbstractConfigCell boostUploadRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.uploadBoost));
+//    private final AbstractConfigCell smoothKeyboardRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.smoothKeyboard));
     private final AbstractConfigCell enhancedFileLoaderRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.enhancedFileLoader));
-    private final AbstractConfigCell dividerConnection = cellGroup.appendCell(new ConfigCellDivider());
-
-    // Media
-    private final AbstractConfigCell headerMedia = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.MediaSettings)));
-    private final AbstractConfigCell audioEnhanceRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getNoiseSuppressAndVoiceEnhance()));
-    private final AbstractConfigCell sendMp4DocumentAsVideoRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSendMp4DocumentAsVideo()));
-    private final AbstractConfigCell enhancedVideoBitrateRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnhancedVideoBitrate()));
-    private final AbstractConfigCell customAudioBitrateRow = cellGroup.appendCell(new ConfigCellCustom("customGroupVoipAudioBitrate", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
-    private final AbstractConfigCell playerDecoderRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getPlayerDecoder(), new String[]{
-            getString(R.string.VideoPlayerDecoderHardware),
-            getString(R.string.VideoPlayerDecoderPreferHW),
-            getString(R.string.VideoPlayerDecoderPreferSW),
-    }, null));
-    private final AbstractConfigCell dividerMedia = cellGroup.appendCell(new ConfigCellDivider());
-
-    // Ayu
-    private final AbstractConfigCell headerAyuMoments = cellGroup.appendCell(new ConfigCellHeader("AyuMoments"));
-    private final AbstractConfigCell ghostModeRow = cellGroup.appendCell(new ConfigCellText("GhostMode", () -> presentFragment(new GhostModeActivity())));
-    private final AbstractConfigCell regexFiltersEnabledRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getRegexFiltersEnabled(), getString(R.string.RegexFiltersNotice)));
-    private final AbstractConfigCell saveLastSeenRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveLocalLastSeen()));
-    private final AbstractConfigCell enableSaveDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveDeletedMessages()));
-    private final AbstractConfigCell enableSaveEditsHistoryRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveEditsHistory()));
-    private final AbstractConfigCell messageSavingSaveMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMessageSavingSaveMedia(), getString(R.string.MessageSavingSaveMediaHint)));
-    private final AbstractConfigCell saveDeletedMessageForBotsUserRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBotUser()));
-    private final AbstractConfigCell saveDeletedMessageInBotChatRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBot()));
-    private final AbstractConfigCell translucentDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getTranslucentDeletedMessages()));
-    private final AbstractConfigCell useDeletedIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseDeletedIcon()));
-    private final AbstractConfigCell customDeletedMarkRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getCustomDeletedMark(), "", null));
-    private final AbstractConfigCell maxSyncRow = cellGroup.appendCell(new ConfigCellText("MaxSync", () -> presentFragment(new MaxSyncActivity())));
-    private final AbstractConfigCell clearMessageDatabaseRow = cellGroup.appendCell(new ConfigCellTextCheckIcon(null, "ClearMessageDatabase", null, AyuData.totalSize > 0 ? AndroidUtilities.formatFileSize(AyuData.totalSize) : "...", R.drawable.msg_clear, false, () -> new AlertDialog.Builder(getContext(), getResourceProvider())
-            .setTitle(getString(R.string.ClearMessageDatabase))
-            .setMessage(getString(R.string.AreYouSure))
-            .setPositiveButton(getString(R.string.Clear), (dialog, which) -> {
-                AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
-                progressDialog.setCanCancel(false);
-                progressDialog.show();
-                Utilities.globalQueue.postRunnable(() -> {
-                    AyuMessagesController.getInstance().clean();
-                    AndroidUtilities.runOnUIThread(() -> {
-                        progressDialog.dismiss();
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, getString(R.string.ClearMessageDatabaseNotification)).show();
-                    });
-                    AyuData.loadSizes(this);
-                });
-            })
-            .setNegativeButton(getString(R.string.Cancel), (d, w) -> d.dismiss())
-            .makeRed(AlertDialog.BUTTON_POSITIVE)
-            .show()));
-    private final AbstractConfigCell dividerAyuMoments = cellGroup.appendCell(new ConfigCellDivider());
-
-    // N-Config
-    private final AbstractConfigCell headerNConfig = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.N_Config)));
-    private final AbstractConfigCell showRPCErrorRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowRPCError()));
-    private final ConfigCellTextCheck forceFontWeightFallbackRow = (ConfigCellTextCheck) cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.forceFontWeightFallback, null, getString(R.string.ForceFontWeightFallback)));
-    private final AbstractConfigCell disableChoosingStickerRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableChoosingSticker));
+//    private final AbstractConfigCell proxyAutoSwitchRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.proxyAutoSwitch));
     private final AbstractConfigCell disableFilteringRow = cellGroup.appendCell(new ConfigCellCustom("SensitiveDisableFiltering", CellGroup.ITEM_TYPE_TEXT_CHECK, true));
-    private final AbstractConfigCell devicePerformanceClassRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getPerformanceClass(), new String[]{
-            getString(R.string.QualityAuto) + " [" + SharedConfig.getPerformanceClassName(SharedConfig.measureDevicePerformanceClass()) + "]",
-            getString(R.string.PerformanceClassHigh),
-            getString(R.string.PerformanceClassAverage),
-            getString(R.string.PerformanceClassLow),
-    }, null));
-    private final AbstractConfigCell dividerNConfig = cellGroup.appendCell(new ConfigCellDivider());
+    //    private final NekomuraTGCell ignoreContentRestrictionsRow = addNekomuraTGCell(nkmrCells.new NekomuraTGTextCheck(NekoConfig.ignoreContentRestrictions, LocaleController.getString("IgnoreContentRestrictionsNotice")));
+    private final AbstractConfigCell unlimitedFavedStickersRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.unlimitedFavedStickers, LocaleController.getString("UnlimitedFavoredStickersAbout")));
+    private final AbstractConfigCell unlimitedPinnedDialogsRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.unlimitedPinnedDialogs, LocaleController.getString("UnlimitedPinnedDialogsAbout")));
+    private final AbstractConfigCell enableStickerPinRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.enableStickerPin, LocaleController.getString("EnableStickerPinAbout")));
+    private final AbstractConfigCell useMediaStreamInVoipRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useMediaStreamInVoip));
+    private final AbstractConfigCell navigationAnimationSpringRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getNavigationAnimationSpring()));
+    private final AbstractConfigCell forceEdgeToEdgeRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getForceEdgeToEdge(), LocaleController.getString(R.string.ForceEdgeToEdgeDesc)));
+    private final AbstractConfigCell useSystemPhotoPickerRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemPhotoPicker(), LocaleController.getString(R.string.UseSystemPhotoPickerDesc)));
+    private final AbstractConfigCell customAudioBitrateRow = cellGroup.appendCell(new ConfigCellCustom("customGroupVoipAudioBitrate", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
+    private final AbstractConfigCell divider0 = cellGroup.appendCell(new ConfigCellDivider());
+    
+    private final AbstractConfigCell header2 = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("N_Config")));
+    private final AbstractConfigCell disableSecondAddressRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableSecondAddress()));
+    private final AbstractConfigCell forceCopyRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getForceCopy()));
+    private final AbstractConfigCell disableFlagSecureRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableFlagSecure()));
+    private final AbstractConfigCell audioEnhanceRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getNoiseSuppressAndVoiceEnhance()));
+    private final AbstractConfigCell showRPCErrorRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowRPCError()));
+    private final AbstractConfigCell customArtworkApiRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getCustomArtworkApi(), "", null));
+    private final AbstractConfigCell fakeHighPerformanceDeviceRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getFakeHighPerformanceDevice()));
+    private final AbstractConfigCell disableEmojiDrawLimitRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableEmojiDrawLimit()));
+    private final AbstractConfigCell sendMp4DocumentAsVideoRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSendMp4DocumentAsVideo()));
+    private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getPlayerDecoder(),
+            new String[]{
+                    LocaleController.getString(R.string.PlayerDecoderSoftware),
+                    LocaleController.getString(R.string.PlayerDecoderHardware),
+                    LocaleController.getString(R.string.PlayerDecoderPerferHW),
+            }, null));
+    private final AbstractConfigCell enhancedVideoBitrateRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnhancedVideoBitrate()));
+    private final AbstractConfigCell hideProxySponsorChannelRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.hideProxySponsorChannel));
+    private final AbstractConfigCell hideSponsoredMessageRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.hideSponsoredMessage));
+    private final AbstractConfigCell ignoreBlockedRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.ignoreBlocked, LocaleController.getString("IgnoreBlockedAbout")));
+    private final AbstractConfigCell regexFiltersEnabledRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getRegexFiltersEnabled()));
+    private final AbstractConfigCell regexFiltersEnableInChatsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getRegexFiltersEnableInChats()));
+    private final AbstractConfigCell disableChatActionRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableChatAction));
+    private final AbstractConfigCell disableChoosingStickerRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableChoosingSticker));
+    private final AbstractConfigCell openUrlOutBotWebViewRegexRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getOpenUrlOutBotWebViewRegex(),
+            null, null,
+            (input) -> {
+                try {
+                    Pattern.compile(input, Pattern.MULTILINE | Pattern.CASE_INSENSITIVE);
+                    return input;
+                } catch (Exception ignored) {
+                    return "";
+                }
+            }));
+    private final AbstractConfigCell useSystemAiServiceRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemAiService(), LocaleController.getString(R.string.UseSystemAiServiceDesc)));
+    private final AbstractConfigCell fixUrlPagePreviewRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getFixUrlPagePreview()));
+    private final AbstractConfigCell forceVideoNewRewindMethodRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getForceVideoNewRewindMethod()));
+    private final AbstractConfigCell useSystemNotificationColorRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemNotificationColor()));
+    private final AbstractConfigCell divider1 = cellGroup.appendCell(new ConfigCellDivider());
+
+    // fixUrlAutoInlineBot
+    private final AbstractConfigCell headerInlineBot = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.FixUrlAutoInlineBot)));
+    private final AbstractConfigCell fixUrlAutoInlineBotRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getFixUrlAutoInlineBot()));
+    private final AbstractConfigCell fixUrlAutoInlineBotSkipMediaPreviewRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getFixUrlAutoInlineBotSkipMediaPreview(), LocaleController.getString(R.string.FixUrlAutoInlineBotSkipMediaPreviewDesc)));
+    private final AbstractConfigCell inlineBotRulesRow = cellGroup.appendCell(new ConfigCellText("InlineBotRulesTitle", () -> presentFragment(new InlineBotRulesSettingActivity())));
+    private final AbstractConfigCell dividerInlineBot = cellGroup.appendCell(new ConfigCellDivider());
 
     // Story
-    private final AbstractConfigCell headerStory = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.Story)));
+    private final AbstractConfigCell headerStory = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("Story")));
     private final AbstractConfigCell disableStoriesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableStories()));
-    private final AbstractConfigCell hideFromHeaderRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideStoriesFromHeader()));
+    private final AbstractConfigCell disableSendReadStoriesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableSendReadStories()));
     private final AbstractConfigCell dividerStory = cellGroup.appendCell(new ConfigCellDivider());
 
+    // Sticker Cache
+    private final AbstractConfigCell header3 = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.ExternalStickerCache)));
+    private final AbstractConfigCell externalStickerCacheRow = cellGroup.appendCell(new ConfigCellAutoTextCheck(
+            NaConfig.INSTANCE.getExternalStickerCache(), LocaleController.getString(R.string.ExternalStickerCacheHint), this::onExternalStickerCacheButtonClick));
+    private final AbstractConfigCell externalStickerCacheAutoSyncRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getExternalStickerCacheAutoRefresh(), LocaleController.getString(R.string.ExternalStickerCacheAutoRefreshHint)));
+    private final AbstractConfigCell externalStickerCacheDirNameTypeRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getExternalStickerCacheDirNameType(), new String[]{ "Short name", "ID" }, null));
+    private final AbstractConfigCell externalStickerCacheSyncAllRow = cellGroup.appendCell(new ConfigCellText("ExternalStickerCacheRefreshAll", ExternalStickerCacheHelper::syncAllCaches));
+    private final AbstractConfigCell externalStickerCacheDeleteAllRow = cellGroup.appendCell(new ConfigCellText("ExternalStickerCacheDeleteAll", ExternalStickerCacheHelper::deleteAllCaches));
+    private final AbstractConfigCell divider2 = cellGroup.appendCell(new ConfigCellDivider());
+
     // Pangu
-    private final AbstractConfigCell headerPangu = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.Pangu)));
-    private final AbstractConfigCell enablePanguOnSendingRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnablePanguOnSending(), getString(R.string.PanguInfo)));
-    private final AbstractConfigCell dividerPangu = cellGroup.appendCell(new ConfigCellDivider());
+    private final AbstractConfigCell header4 = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.Pangu)));
+    private final AbstractConfigCell enablePanguOnSendingRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnablePanguOnSending(), LocaleController.getString(R.string.PanguInfo)));
+    private final AbstractConfigCell enablePanguOnEditingRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnablePanguOnEditing()));
+    private final AbstractConfigCell enablePanguOnReceivingRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnablePanguOnReceiving()));
+    private final AbstractConfigCell localeToDBCRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.localeToDBC));
+    private final AbstractConfigCell divider3 = cellGroup.appendCell(new ConfigCellDivider());
+
+    private static final int INTENT_PICK_CUSTOM_EMOJI_PACK = 114;
+    private static final int INTENT_PICK_EXTERNAL_STICKER_DIRECTORY = 514;
 
     public NekoExperimentalSettingsActivity() {
-        if (NaConfig.INSTANCE.getUseDeletedIcon().Bool()) {
-            cellGroup.rows.remove(customDeletedMarkRow);
+        updateRows();
+    }
+
+    private void setExternalStickerCacheCellsEnabled(boolean enabled) {
+        ((ConfigCellText) externalStickerCacheSyncAllRow).setEnabled(enabled);
+        ((ConfigCellText) externalStickerCacheDeleteAllRow).setEnabled(enabled);
+    }
+
+    private void refreshExternalStickerStorageState() {
+        ConfigCellAutoTextCheck cell = (ConfigCellAutoTextCheck) externalStickerCacheRow;
+        setExternalStickerCacheCellsEnabled(!cell.getBindConfig().String().isEmpty());
+        Context context = ApplicationLoader.applicationContext;
+        ExternalStickerCacheHelper.checkUri(cell, context);
+    }
+
+    private void onExternalStickerCacheButtonClick(boolean isChecked) {
+        if (isChecked) {
+            // clear config
+            setExternalStickerCacheCellsEnabled(false);
+            ConfigCellAutoTextCheck cell = (ConfigCellAutoTextCheck) externalStickerCacheRow;
+            cell.setSubtitle(null);
+            NaConfig.INSTANCE.getExternalStickerCache().setConfigString("");
+        } else {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            startActivityForResult(intent, INTENT_PICK_EXTERNAL_STICKER_DIRECTORY);
         }
-        if (!NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool()) {
-            cellGroup.rows.remove(saveDeletedMessageInBotChatRow);
-        }
-        if (NaConfig.INSTANCE.getBackAnimationStyle().Int() != ActionBarLayout.BACK_ANIMATION_SPRING) {
-            cellGroup.rows.remove(springAnimationCrossfadeRow);
-        }
-        checkStoriesRows();
-        checkUseDeletedIconRows();
-        checkSaveBotMsgRows();
-        checkSaveDeletedRows();
-        updateForceFontWeightFallbackEnabled();
-        addRowsToMap(cellGroup);
     }
 
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
-        AyuData.loadSizes(this);
-        return true;
-    }
 
-    @Override
-    protected BlurredRecyclerView createListView(Context context) {
-        return new BlurredRecyclerView(context) {
-            @Override
-            public Integer getSelectorColor(int position) {
-                if (position == cellGroup.rows.indexOf(clearMessageDatabaseRow)) {
-                    return Theme.multAlpha(getThemedColor(Theme.key_text_RedRegular), .1f);
-                }
-                return getThemedColor(Theme.key_listSelector);
-            }
-        };
+        updateRows();
+
+        return true;
     }
 
     @SuppressLint("NewApi")
     @Override
     public View createView(Context context) {
-        View superView = super.createView(context);
+        var superView = super.createView(context);
+
+        refreshExternalStickerStorageState(); // Cell (externalStickerCacheRow): Refresh state
 
         listAdapter = new ListAdapter(context);
 
         listView.setAdapter(listAdapter);
-
-        setupDefaultListeners();
+        // Fragment: Set OnClick Callbacks
+        listView.setOnItemClickListener((view, position, x, y) -> {
+            AbstractConfigCell a = cellGroup.rows.get(position);
+            if (a instanceof ConfigCellTextCheck) {
+                if (position == cellGroup.rows.indexOf(regexFiltersEnabledRow) && (LocaleController.isRTL && x > AndroidUtilities.dp(76) || !LocaleController.isRTL && x < (view.getMeasuredWidth() - AndroidUtilities.dp(76)))) {
+                    presentFragment(new RegexFiltersSettingActivity());
+                    return;
+                }
+                ((ConfigCellTextCheck) a).onClick((TextCheckCell) view);
+            } else if (a instanceof ConfigCellSelectBox) {
+                ((ConfigCellSelectBox) a).onClick(view);
+            } else if (a instanceof WithOnClick) {
+                ((WithOnClick) a).onClick();
+            } else if (a instanceof ConfigCellTextInput) {
+                ((ConfigCellTextInput) a).onClick();
+            } else if (a instanceof ConfigCellAutoTextCheck) {
+                ((ConfigCellAutoTextCheck) a).onClick();
+            } else if (a instanceof ConfigCellTextDetail) {
+                RecyclerListView.OnItemClickListener o = ((ConfigCellTextDetail) a).onItemClickListener;
+                if (o != null) {
+                    try {
+                        o.onItemClick(view, position);
+                    } catch (Exception e) {
+                    }
+                }
+            } else if (a instanceof ConfigCellCustom) { // Custom onclick
+                if (position == cellGroup.rows.indexOf(disableFilteringRow)) {
+                    sensitiveEnabled = !sensitiveEnabled;
+                    TL_account.setContentSettings req = new TL_account.setContentSettings();
+                    req.sensitive_enabled = sensitiveEnabled;
+                    AlertDialog progressDialog = new AlertDialog(getParentActivity(), 3);
+                    progressDialog.show();
+                    getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                        progressDialog.dismiss();
+                        if (error == null) {
+                            if (response instanceof TLRPC.TL_boolTrue && view instanceof TextCheckCell) {
+                                ((TextCheckCell) view).setChecked(sensitiveEnabled);
+                            }
+                        } else {
+                            AndroidUtilities.runOnUIThread(() -> AlertsCreator.processError(currentAccount, error, this, req));
+                        }
+                    }));
+                } else if (position == cellGroup.rows.indexOf(customAudioBitrateRow)) {
+                    PopupBuilder builder = new PopupBuilder(view);
+                    builder.setItems(new String[]{
+                            "32 (" + LocaleController.getString("Default", R.string.Default) + ")",
+                            "64",
+                            "128",
+                            "192",
+                            "256",
+                            "320"
+                    }, (i, __) -> {
+                        switch (i) {
+                            case 0:
+                                NekoConfig.customAudioBitrate.setConfigInt(32);
+                                break;
+                            case 1:
+                                NekoConfig.customAudioBitrate.setConfigInt(64);
+                                break;
+                            case 2:
+                                NekoConfig.customAudioBitrate.setConfigInt(128);
+                                break;
+                            case 3:
+                                NekoConfig.customAudioBitrate.setConfigInt(192);
+                                break;
+                            case 4:
+                                NekoConfig.customAudioBitrate.setConfigInt(256);
+                                break;
+                            case 5:
+                                NekoConfig.customAudioBitrate.setConfigInt(320);
+                                break;
+                        }
+                        listAdapter.notifyItemChanged(position);
+                        return Unit.INSTANCE;
+                    });
+                    builder.show();
+                }
+            }
+        });
+        listView.setOnItemLongClickListener((view, position, x, y) -> {
+            var holder = listView.findViewHolderForAdapterPosition(position);
+            if (holder != null && listAdapter.isEnabled(holder)) {
+                createLongClickDialog(view, NekoExperimentalSettingsActivity.this, "experimental", position);
+                return true;
+            }
+            return false;
+        });
 
         // Cells: Set OnSettingChanged Callbacks
         cellGroup.callBackSettingsChanged = (key, newValue) -> {
-            if (key.equals(NaConfig.INSTANCE.getEnableSaveDeletedMessages().getKey())) {
-                checkSaveDeletedRows();
-            } else if (key.equals(NaConfig.INSTANCE.getDisableStories().getKey())) {
-                checkStoriesRows();
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
-            } else if (key.equals(NekoConfig.localPremium.getKey())) {
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.mainUserInfoChanged);
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
-            } else if (key.equals(NaConfig.INSTANCE.getUseDeletedIcon().getKey())) {
-                checkUseDeletedIconRows();
-            } else if (key.equals(NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().getKey())) {
-                checkSaveBotMsgRows();
-            } else if (key.equals(NaConfig.INSTANCE.getBackAnimationStyle().getKey())) {
-                final int style = (int) newValue;
-                if (style != ActionBarLayout.BACK_ANIMATION_SPRING) {
-                    if (cellGroup.rows.contains(springAnimationCrossfadeRow)) {
-                        final int index = cellGroup.rows.indexOf(springAnimationCrossfadeRow);
-                        cellGroup.rows.remove(springAnimationCrossfadeRow);
-                        listAdapter.notifyItemRemoved(index);
-                    }
-                } else {
-                    if (!cellGroup.rows.contains(springAnimationCrossfadeRow)) {
-                        final int index = cellGroup.rows.indexOf(backAnimationStyleRow) + 1;
-                        cellGroup.rows.add(index, springAnimationCrossfadeRow);
-                        listAdapter.notifyItemInserted(index);
-                    }
+            if (key.equals(NekoConfig.enableStickerPin.getKey())) {
+                if ((boolean) newValue) {
+                    tooltip.setInfoText(AndroidUtilities.replaceTags(LocaleController.formatString("EnableStickerPinTip", R.string.EnableStickerPinTip)));
+                    tooltip.showWithAction(0, UndoView.ACTION_CACHE_WAS_CLEARED, null, null);
                 }
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
-            } else if (key.equals(NaConfig.INSTANCE.getSpringAnimationCrossfade().getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
-            } else if (key.equals(NaConfig.INSTANCE.getPerformanceClass().getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
+            } else if (key.equals(NekoConfig.useCustomEmoji.getKey())) {
+                // Check
+                if (!(boolean) newValue) {
+                    tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+                    return;
+                }
+                NekoConfig.useCustomEmoji.setConfigBool(false);
+
+                // Open picker
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("application/zip");
+                Activity act = getParentActivity();
+                act.startActivityFromChild(act, intent, INTENT_PICK_CUSTOM_EMOJI_PACK);
+            } else if (key.equals(NekoConfig.localeToDBC.getKey())) {
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NaConfig.INSTANCE.getPlayerDecoder().getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
-            } else if (key.equals(NekoConfig.forceFontWeightFallback.getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
-            } else if (key.equals(NaConfig.INSTANCE.getHideStoriesFromHeader().getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+            } else if (key.equals(NaConfig.INSTANCE.getDisableFlagSecure().getKey())) {
+                NekoXConfig.disableFlagSecure = NaConfig.INSTANCE.getDisableFlagSecure().Bool();
+            } else if (key.equals(NaConfig.INSTANCE.getNavigationAnimationSpring().getKey())) {
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+            } else if (key.equals(NaConfig.INSTANCE.getForceEdgeToEdge().getKey())) {
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+            } else if (key.equals(NaConfig.INSTANCE.getDisableStories().getKey())) {
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+            } else if (key.equals(NaConfig.INSTANCE.getShowChannelIcon().getKey())) {
+                updateRows();
+            } else if (key.equals(NaConfig.INSTANCE.getUseSystemNotificationColor().getKey())) {
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             }
         };
+
+        //Cells: Set ListAdapter
+        cellGroup.setListAdapter(listView, listAdapter);
 
         return superView;
     }
 
     @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == INTENT_PICK_CUSTOM_EMOJI_PACK && resultCode == Activity.RESULT_OK) {
+            try {
+                // copy emoji zip
+                Uri uri = data.getData();
+                String zipPath = MediaController.copyFileToCache(uri, "file");
+
+                if (zipPath == null || zipPath.isEmpty()) {
+                    throw new Exception("zip copy failed");
+                }
+
+                //dirs
+                File dir = new File(ApplicationLoader.applicationContext.getFilesDir(), "custom_emoji");
+                if (dir.exists()) {
+                    FileUtil.deleteDirectory(dir);
+                }
+                dir.mkdir();
+
+                //process zip
+                File zipFile = new File(zipPath);
+                ZipUtil.unzip(new FileInputStream(zipFile), dir);
+                zipFile.delete();
+                if (!new File(ApplicationLoader.applicationContext.getFilesDir(), "custom_emoji/emoji/0_0.png").exists()) {
+                    throw new Exception(LocaleController.getString("useCustomEmojiInvalid"));
+                }
+
+                NekoConfig.useCustomEmoji.setConfigBool(true);
+            } catch (Exception e) {
+                FileLog.e(e);
+                NekoConfig.useCustomEmoji.setConfigBool(false);
+                Toast.makeText(ApplicationLoader.applicationContext, "Failed: " + e.toString(), Toast.LENGTH_LONG).show();
+            }
+            tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+//            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(useCustomEmojiRow));
+        } else if (requestCode == INTENT_PICK_EXTERNAL_STICKER_DIRECTORY && resultCode == Activity.RESULT_OK) {
+            Uri uri = data.getData();
+            // reserve permissions
+            int takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+            ApplicationLoader.applicationContext.getContentResolver().takePersistableUriPermission(uri, takeFlags);
+            // save config
+            NaConfig.INSTANCE.setExternalStickerCacheUri(uri);
+            refreshExternalStickerStorageState();
+            tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
-        checkSensitive();
-        updateForceFontWeightFallbackEnabled();
-    }
-
-    private void updateForceFontWeightFallbackEnabled() {
-        forceFontWeightFallbackRow.setEnabled(NekoConfig.typeface.Bool());
-    }
-
-    @Override
-    protected void handleCellClick(View view, int position, float x, float y) {
-        if (position < 0 || position >= cellGroup.rows.size()) {
-            return;
-        }
-        AbstractConfigCell a = cellGroup.rows.get(position);
-        if (a instanceof ConfigCellTextCheck) {
-            if (position == cellGroup.rows.indexOf(regexFiltersEnabledRow) && (LocaleController.isRTL && x > AndroidUtilities.dp(76) || !LocaleController.isRTL && x < (view.getMeasuredWidth() - AndroidUtilities.dp(76)))) {
-                presentFragment(new RegexFiltersSettingActivity());
-                return;
-            }
-            if (position == cellGroup.rows.indexOf(messageSavingSaveMediaRow) && (LocaleController.isRTL && x > AndroidUtilities.dp(76) || !LocaleController.isRTL && x < (view.getMeasuredWidth() - AndroidUtilities.dp(76)))) {
-                showBottomSheet();
-                return;
-            }
-        }
-        super.handleCellClick(view, position, x, y);
-    }
-
-    @Override
-    protected boolean onItemLongClick(View view, int position, float x, float y) {
-        AbstractConfigCell a = cellGroup.rows.get(position);
-        if (a == clearMessageDatabaseRow) {
-            ItemOptions options = makeLongClickOptions(view);
-            options.add(R.drawable.msg_instant_link_solar, getString(R.string.ExportAyuDB), this::exportAyuDB);
-            addDefaultLongClickOptions(options, "experimental", position);
-            showLongClickOptions(view, options);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    protected void onCustomCellClick(View view, int position, float x, float y) {
-        if (position == cellGroup.rows.indexOf(disableFilteringRow)) {
-            sensitiveEnabled = !sensitiveEnabled;
-            TL_account.setContentSettings req = new TL_account.setContentSettings();
-            req.sensitive_enabled = sensitiveEnabled;
-            AlertDialog progressDialog = new AlertDialog(getParentActivity(), 3);
-            progressDialog.show();
-            getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                progressDialog.dismiss();
-                if (error == null) {
-                    if (response instanceof TLRPC.TL_boolTrue && view instanceof TextCheckCell) {
-                        ((TextCheckCell) view).setChecked(sensitiveEnabled);
-                    }
-                } else {
-                    AndroidUtilities.runOnUIThread(() -> AlertsCreator.processError(currentAccount, error, this, req));
-                }
-            }));
-        } else if (position == cellGroup.rows.indexOf(customAudioBitrateRow)) {
-            PopupBuilder builder = new PopupBuilder(view);
-            builder.setItems(new String[]{
-                    "32 (" + getString(R.string.Default) + ")",
-                    "64",
-                    "128",
-                    "192",
-                    "256",
-                    "320"
-            }, (i, __) -> {
-                switch (i) {
-                    case 0:
-                        NekoConfig.customAudioBitrate.setConfigInt(32);
-                        break;
-                    case 1:
-                        NekoConfig.customAudioBitrate.setConfigInt(64);
-                        break;
-                    case 2:
-                        NekoConfig.customAudioBitrate.setConfigInt(128);
-                        break;
-                    case 3:
-                        NekoConfig.customAudioBitrate.setConfigInt(192);
-                        break;
-                    case 4:
-                        NekoConfig.customAudioBitrate.setConfigInt(256);
-                        break;
-                    case 5:
-                        NekoConfig.customAudioBitrate.setConfigInt(320);
-                        break;
-                }
-                listAdapter.notifyItemChanged(position);
-                return Unit.INSTANCE;
-            });
-            builder.show();
+        if (listAdapter != null) {
+            checkSensitive();
+            listAdapter.notifyDataSetChanged();
         }
     }
 
@@ -400,7 +419,48 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
 
     @Override
     public String getTitle() {
-        return getString(R.string.Experimental);
+        return LocaleController.getString("Experiment", R.string.Experiment);
+    }
+
+    @Override
+    public ArrayList<ThemeDescription> getThemeDescriptions() {
+        ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{EmptyCell.class, TextSettingsCell.class, TextCheckCell.class, HeaderCell.class, TextDetailSettingsCell.class, NotificationsCheckCell.class}, null, null, null, Theme.key_windowBackgroundWhite));
+        themeDescriptions.add(new ThemeDescription(fragmentView, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_windowBackgroundGray));
+
+        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_avatar_backgroundActionBarBlue));
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_avatar_backgroundActionBarBlue));
+        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_ITEMSCOLOR, null, null, null, null, Theme.key_avatar_actionBarIconBlue));
+        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_TITLECOLOR, null, null, null, null, Theme.key_actionBarDefaultTitle));
+        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SELECTORCOLOR, null, null, null, null, Theme.key_avatar_actionBarSelectorBlue));
+        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SUBMENUBACKGROUND, null, null, null, null, Theme.key_actionBarDefaultSubmenuBackground));
+        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SUBMENUITEM, null, null, null, null, Theme.key_actionBarDefaultSubmenuItem));
+
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
+
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{View.class}, Theme.dividerPaint, null, null, Theme.key_divider));
+
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_BACKGROUNDFILTER, new Class[]{ShadowSectionCell.class}, null, null, null, Theme.key_windowBackgroundGrayShadow));
+
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextSettingsCell.class}, new String[]{"textView"}, null, null, null, Theme.key_windowBackgroundWhiteBlackText));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextSettingsCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteValueText));
+
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{NotificationsCheckCell.class}, new String[]{"textView"}, null, null, null, Theme.key_windowBackgroundWhiteBlackText));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{NotificationsCheckCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText2));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{NotificationsCheckCell.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switchTrack));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{NotificationsCheckCell.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switchTrackChecked));
+
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell.class}, new String[]{"textView"}, null, null, null, Theme.key_windowBackgroundWhiteBlackText));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText2));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switchTrack));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switchTrackChecked));
+
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{HeaderCell.class}, new String[]{"textView"}, null, null, null, Theme.key_windowBackgroundWhiteBlueHeader));
+
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextDetailSettingsCell.class}, new String[]{"textView"}, null, null, null, Theme.key_windowBackgroundWhiteBlackText));
+        themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextDetailSettingsCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText2));
+
+        return themeDescriptions;
     }
 
     private void checkSensitive() {
@@ -455,271 +515,85 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
         }
 
         @Override
-        protected void onBindCustomViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-            if (holder.itemView instanceof TextCheckCell textCheckCell) {
-                textCheckCell.setEnabled(true, null);
-                if (position == cellGroup.rows.indexOf(disableFilteringRow)) {
-                    textCheckCell.setTextAndValueAndCheck(getString(R.string.SensitiveDisableFiltering), getString(R.string.SensitiveAbout), sensitiveEnabled, true, true);
-                    textCheckCell.setEnabled(sensitiveCanChange, null);
-                }
-            } else if (holder.itemView instanceof TextSettingsCell textSettingsCell) {
-                textSettingsCell.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-                if (position == cellGroup.rows.indexOf(customAudioBitrateRow)) {
-                    String value = NekoConfig.customAudioBitrate.Int() + "kbps";
-                    if (NekoConfig.customAudioBitrate.Int() == 32)
-                        value += " (" + getString(R.string.Default) + ")";
-                    textSettingsCell.setTextAndValue(getString(R.string.customGroupVoipAudioBitrate), value, true);
-                }
-            }
-        }
-
-        @Override
-        protected void onBindDefaultViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-            CellGroup cellGroup = getCellGroup();
-            if (cellGroup == null) return;
+        public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial, boolean divider) {
             AbstractConfigCell a = cellGroup.rows.get(position);
-            if (a instanceof ConfigCellTextCheckIcon) {
-                if (holder.itemView instanceof TextCell textCell) {
-                    if (position == cellGroup.rows.indexOf(clearMessageDatabaseRow)) {
-                        textCell.setColors(Theme.key_text_RedRegular, Theme.key_text_RedRegular);
+            if (a != null) {
+                if (a instanceof ConfigCellCustom) {
+                    // Custom binds
+                    if (holder.itemView instanceof TextCheckCell) {
+                        TextCheckCell textCell = (TextCheckCell) holder.itemView;
+                        textCell.setEnabled(true, null);
+                        if (position == cellGroup.rows.indexOf(disableFilteringRow)) {
+                            textCell.setTextAndValueAndCheck(LocaleController.getString(R.string.SensitiveDisableFiltering), LocaleController.getString(R.string.SensitiveAbout), sensitiveEnabled, true, divider);
+                            textCell.setEnabled(sensitiveCanChange, null);
+                        }
+                    } else if (holder.itemView instanceof TextSettingsCell) {
+                        TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
+                        textCell.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+                        if (position == cellGroup.rows.indexOf(customAudioBitrateRow)) {
+                            String value = String.valueOf(NekoConfig.customAudioBitrate.Int()) + "kbps";
+                            if (NekoConfig.customAudioBitrate.Int() == 32)
+                                value += " (" + LocaleController.getString(R.string.Default) + ")";
+                            textCell.setTextAndValue(LocaleController.getString(R.string.customGroupVoipAudioBitrate), value, divider);
+                        }
                     }
+                } else {
+                    // Default binds
+                    a.onBindViewHolder(holder);
+//                    if (position == cellGroup.rows.indexOf(smoothKeyboardRow) && AndroidUtilities.isTablet()) {
+//                        holder.itemView.setVisibility(View.GONE);
+//                    }
                 }
             }
         }
     }
 
-    private void showBottomSheet() {
-        if (getParentActivity() == null) {
-            return;
-        }
-        BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity());
-        builder.setApplyTopPadding(false);
-        builder.setApplyBottomPadding(false);
-        LinearLayout linearLayout = new LinearLayout(getParentActivity());
-        linearLayout.setOrientation(LinearLayout.VERTICAL);
-        builder.setCustomView(linearLayout);
+    @Override
+    protected void setCanNotChange() {
+        super.setCanNotChange();
 
-        HeaderCell headerCell = new HeaderCell(getParentActivity(), Theme.key_dialogTextBlue2, 21, 15, false);
-        headerCell.setText(getString(R.string.MessageSavingSaveMedia).toUpperCase());
-        linearLayout.addView(headerCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        TextCheckBoxCell[] cells = new TextCheckBoxCell[5];
-        for (int a = 0; a < cells.length; a++) {
-            TextCheckBoxCell checkBoxCell = cells[a] = new TextCheckBoxCell(getParentActivity(), true, false);
-            if (a == 0) {
-                cells[a].setTextAndCheck(getString(R.string.MessageSavingSaveMediaInPrivateChats), NaConfig.INSTANCE.getSaveMediaInPrivateChats().Bool(), true);
-            } else if (a == 1) {
-                cells[a].setTextAndCheck(getString(R.string.MessageSavingSaveMediaInPublicChannels), NaConfig.INSTANCE.getSaveMediaInPublicChannels().Bool(), true);
-            } else if (a == 2) {
-                cells[a].setTextAndCheck(getString(R.string.MessageSavingSaveMediaInPrivateChannels), NaConfig.INSTANCE.getSaveMediaInPrivateChannels().Bool(), true);
-            } else if (a == 3) {
-                cells[a].setTextAndCheck(getString(R.string.MessageSavingSaveMediaInPublicGroups), NaConfig.INSTANCE.getSaveMediaInPublicGroups().Bool(), true);
-            } else { // a == 4
-                cells[a].setTextAndCheck(getString(R.string.MessageSavingSaveMediaInPrivateGroups), NaConfig.INSTANCE.getSaveMediaInPrivateGroups().Bool(), true);
-            }
-            cells[a].setBackground(Theme.getSelectorDrawable(false));
-            cells[a].setOnClickListener(v -> {
-                if (!v.isEnabled()) {
-                    return;
-                }
-                checkBoxCell.setChecked(!checkBoxCell.isChecked());
-            });
-            linearLayout.addView(cells[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 50));
+        cellGroup.rows.remove(customCustomChannelLabelRow);
+        if (!NaConfig.INSTANCE.getShowChannelIcon().Bool()) {
+            cellGroup.rows.add(cellGroup.rows.indexOf(showChannelIconRow) + 1, customCustomChannelLabelRow);
         }
 
-        FrameLayout buttonsLayout = new FrameLayout(getParentActivity());
-        buttonsLayout.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
-        linearLayout.addView(buttonsLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52));
+        if (!NaConfig.INSTANCE.getShowHiddenFeature().Bool()) {
+            cellGroup.rows.remove(localPremiumRow);
+            cellGroup.rows.remove(localQuoteColorRow);
+            cellGroup.rows.remove(externalGhostModeRow);
+            cellGroup.rows.remove(enhancedFileLoaderRow);
+            cellGroup.rows.remove(disableFilteringRow);
+            cellGroup.rows.remove(unlimitedFavedStickersRow);
+            cellGroup.rows.remove(unlimitedPinnedDialogsRow);
+            cellGroup.rows.remove(enableStickerPinRow);
 
-        TextView textView = new TextView(getParentActivity());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        textView.setTextColor(Theme.getColor(Theme.key_dialogTextBlue2));
-        textView.setGravity(Gravity.CENTER);
-        textView.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
-        textView.setText(getString(R.string.Cancel).toUpperCase());
-        textView.setPadding(AndroidUtilities.dp(10), 0, AndroidUtilities.dp(10), 0);
-        buttonsLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.TOP | Gravity.LEFT));
-        textView.setOnClickListener(v14 -> builder.getDismissRunnable().run());
+            cellGroup.rows.remove(forceCopyRow);
+            cellGroup.rows.remove(disableFlagSecureRow);
+            cellGroup.rows.remove(hideSponsoredMessageRow);
+            cellGroup.rows.remove(ignoreBlockedRow);
+            cellGroup.rows.remove(regexFiltersEnabledRow);
+            cellGroup.rows.remove(regexFiltersEnableInChatsRow);
+            cellGroup.rows.remove(disableChatActionRow);
+            cellGroup.rows.remove(disableChoosingStickerRow);
 
-        textView = new TextView(getParentActivity());
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        textView.setTextColor(Theme.getColor(Theme.key_dialogTextBlue2));
-        textView.setGravity(Gravity.CENTER);
-        textView.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
-        textView.setText(getString(R.string.Save).toUpperCase());
-        textView.setPadding(AndroidUtilities.dp(10), 0, AndroidUtilities.dp(10), 0);
-        buttonsLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.TOP | Gravity.RIGHT));
-        textView.setOnClickListener(v1 -> {
-            NaConfig.INSTANCE.getSaveMediaInPrivateChats().setConfigBool(cells[0].isChecked());
-            NaConfig.INSTANCE.getSaveMediaInPublicChannels().setConfigBool(cells[1].isChecked());
-            NaConfig.INSTANCE.getSaveMediaInPrivateChannels().setConfigBool(cells[2].isChecked());
-            NaConfig.INSTANCE.getSaveMediaInPublicGroups().setConfigBool(cells[3].isChecked());
-            NaConfig.INSTANCE.getSaveMediaInPrivateGroups().setConfigBool(cells[4].isChecked());
+            cellGroup.rows.remove(headerStory);
+            cellGroup.rows.remove(disableStoriesRow);
+            cellGroup.rows.remove(disableSendReadStoriesRow);
+            cellGroup.rows.remove(dividerStory);
 
-            builder.getDismissRunnable().run();
-        });
-        showDialog(builder.create());
+            NekoConfig.localPremium.setConfigBool(false);
+            NekoConfig.setGhostMode(false);
+            NaConfig.INSTANCE.getForceCopy().setConfigBool(false);
+            NaConfig.INSTANCE.getDisableFlagSecure().setConfigBool(false);
+            NekoXConfig.disableFlagSecure = false;
+            NekoConfig.hideSponsoredMessage.setConfigBool(false);
+            NekoConfig.ignoreBlocked.setConfigBool(false);
+            NaConfig.INSTANCE.getRegexFiltersEnabled().setConfigBool(false);
+            NekoConfig.disableChatAction.setConfigBool(false);
+            NekoConfig.disableChoosingSticker.setConfigBool(false);
+            NaConfig.INSTANCE.getDisableSendReadStories().setConfigBool(false);
+        }
+
+        addRowsToMap();
     }
-
-    public void refreshAyuDataSize() {
-        if (listAdapter != null) {
-            ((ConfigCellTextCheckIcon) clearMessageDatabaseRow).setValue(AyuData.totalSize > 0 ? AndroidUtilities.formatFileSize(AyuData.totalSize) : "...");
-            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(clearMessageDatabaseRow));
-        }
-    }
-
-    private void exportAyuDB() {
-        if (getParentActivity() == null) return;
-        AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
-        progressDialog.setCanCancel(false);
-        progressDialog.show();
-        Utilities.globalQueue.postRunnable(() -> {
-            try {
-                File dbFile = ApplicationLoader.applicationContext.getDatabasePath(AyuConstants.AYU_DATABASE);
-                File exportFile = new File(AndroidUtilities.getCacheDir(), AyuConstants.AYU_DATABASE_EXPORT);
-                AyuData.checkpointDatabase();
-                if (!AndroidUtilities.copyFile(dbFile, exportFile)) {
-                    if (!exportFile.delete()) exportFile.deleteOnExit();
-                    throw new IOException("Failed to copy Ayu database");
-                }
-                AndroidUtilities.runOnUIThread(() -> {
-                    Context parentActivity = getParentActivity();
-                    progressDialog.dismiss();
-                    if (parentActivity != null) {
-                        ShareUtil.shareFile(parentActivity, exportFile);
-                    }
-                });
-            } catch (Exception e) {
-                FileLog.e(e);
-                AndroidUtilities.runOnUIThread(() -> {
-                    progressDialog.dismiss();
-                    if (getParentActivity() != null) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, getString(R.string.ErrorOccurred)).show();
-                    }
-                });
-            }
-        });
-    }
-
-    private void checkStoriesRows() {
-        boolean disabled = NaConfig.INSTANCE.getDisableStories().Bool();
-        if (listAdapter == null) {
-            if (disabled) {
-                cellGroup.rows.remove(hideFromHeaderRow);
-            }
-            return;
-        }
-        if (!disabled) {
-            final int index = cellGroup.rows.indexOf(disableStoriesRow);
-            if (!cellGroup.rows.contains(hideFromHeaderRow)) {
-                cellGroup.rows.add(index + 1, hideFromHeaderRow);
-                listAdapter.notifyItemInserted(index + 1);
-            }
-        } else {
-            final int index = cellGroup.rows.indexOf(hideFromHeaderRow);
-            if (index != -1) {
-                cellGroup.rows.remove(hideFromHeaderRow);
-                listAdapter.notifyItemRemoved(index);
-            }
-        }
-    }
-
-    private void checkSaveDeletedRows() {
-        final boolean isSaveEnabled = NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool();
-        final List<AbstractConfigCell> allManagedRows = Arrays.asList(
-                messageSavingSaveMediaRow,
-                saveDeletedMessageForBotsUserRow,
-                saveDeletedMessageInBotChatRow,
-                translucentDeletedMessagesRow,
-                useDeletedIconRow,
-                customDeletedMarkRow
-        );
-        if (listAdapter == null) {
-            if (!isSaveEnabled) {
-                cellGroup.rows.removeAll(allManagedRows);
-            }
-            return;
-        }
-        final int anchorIndex = cellGroup.rows.indexOf(enableSaveEditsHistoryRow);
-        int firstManagedRowIndex = -1;
-        int lastManagedRowIndex = -1;
-        for (int i = anchorIndex + 1; i < cellGroup.rows.size(); i++) {
-            if (allManagedRows.contains(cellGroup.rows.get(i))) {
-                if (firstManagedRowIndex == -1) {
-                    firstManagedRowIndex = i;
-                }
-                lastManagedRowIndex = i;
-            }
-        }
-        if (firstManagedRowIndex != -1) {
-            int count = lastManagedRowIndex - firstManagedRowIndex + 1;
-            cellGroup.rows.subList(firstManagedRowIndex, lastManagedRowIndex + 1).clear();
-            listAdapter.notifyItemRangeRemoved(firstManagedRowIndex, count);
-        }
-        if (isSaveEnabled) {
-            final List<AbstractConfigCell> rowsToAdd = new ArrayList<>();
-            rowsToAdd.add(messageSavingSaveMediaRow);
-            rowsToAdd.add(saveDeletedMessageForBotsUserRow);
-            if (NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool()) {
-                rowsToAdd.add(saveDeletedMessageInBotChatRow);
-            }
-            rowsToAdd.add(translucentDeletedMessagesRow);
-            rowsToAdd.add(useDeletedIconRow);
-            if (!NaConfig.INSTANCE.getUseDeletedIcon().Bool()) {
-                rowsToAdd.add(customDeletedMarkRow);
-            }
-            cellGroup.rows.addAll(anchorIndex + 1, rowsToAdd);
-            listAdapter.notifyItemRangeInserted(anchorIndex + 1, rowsToAdd.size());
-        }
-        addRowsToMap(cellGroup);
-    }
-
-    private void checkSaveBotMsgRows() {
-        boolean enabled = NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool();
-        if (listAdapter == null) {
-            if (!enabled) {
-                cellGroup.rows.remove(saveDeletedMessageInBotChatRow);
-            }
-            return;
-        }
-        if (enabled) {
-            final int index = cellGroup.rows.indexOf(saveDeletedMessageForBotsUserRow);
-            if (!cellGroup.rows.contains(saveDeletedMessageInBotChatRow)) {
-                cellGroup.rows.add(index + 1, saveDeletedMessageInBotChatRow);
-                listAdapter.notifyItemInserted(index + 1);
-            }
-        } else {
-            final int index = cellGroup.rows.indexOf(saveDeletedMessageInBotChatRow);
-            if (index != -1) {
-                cellGroup.rows.remove(saveDeletedMessageInBotChatRow);
-                listAdapter.notifyItemRemoved(index);
-            }
-        }
-        addRowsToMap(cellGroup);
-    }
-
-    private void checkUseDeletedIconRows() {
-        boolean enabled = NaConfig.INSTANCE.getUseDeletedIcon().Bool();
-        if (listAdapter == null) {
-            if (enabled) {
-                cellGroup.rows.remove(customDeletedMarkRow);
-            }
-            return;
-        }
-        if (!enabled) {
-            final int index = cellGroup.rows.indexOf(useDeletedIconRow);
-            if (!cellGroup.rows.contains(customDeletedMarkRow)) {
-                cellGroup.rows.add(index + 1, customDeletedMarkRow);
-                listAdapter.notifyItemInserted(index + 1);
-            }
-        } else {
-            final int index = cellGroup.rows.indexOf(customDeletedMarkRow);
-            if (index != -1) {
-                cellGroup.rows.remove(customDeletedMarkRow);
-                listAdapter.notifyItemRemoved(index);
-            }
-        }
-        addRowsToMap(cellGroup);
-    }
-
 }

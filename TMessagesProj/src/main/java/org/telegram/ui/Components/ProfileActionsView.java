@@ -53,8 +53,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import tw.nekomimi.nekogram.NekoConfig;
-
 @SuppressLint("ViewConstructor")
 public class ProfileActionsView extends View {
 
@@ -559,7 +557,7 @@ public class ProfileActionsView extends View {
                 if (eventAction == MotionEvent.ACTION_UP && hit.rect.contains(x, y)) {
                     if (System.currentTimeMillis() - downTime > 250) {
                         try {
-                            if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                         } catch (Exception ignore) {
                         }
                     }
@@ -732,21 +730,17 @@ public class ProfileActionsView extends View {
                     insertIfAvailable(out, KEY_VOICE_CHAT);
                     insertIfNotAvailable(out, KEY_STREAM, KEY_VOICE_CHAT);
                 }
-                if (join && allAvailableActions.contains(KEY_DISCUSS)) {
-                    insertIfAvailable(out, KEY_DISCUSS);
-                } else {
-                    insertIfAvailable(out, KEY_NOTIFICATION);
-                }
-                if (!join) {
-                    insertIfAvailable(out, KEY_DISCUSS);
-                    insertIfNotAvailable2(out, KEY_GIFT, KEY_DISCUSS, KEY_STORY);
-                }
-                insertIfNotAvailable(out, KEY_SHARE, KEY_STORY);
+                insertIfAvailable(out, KEY_NOTIFICATION);
+//                insertIfNotAvailable(out, KEY_SHARE, KEY_STORY);
                 if (join) {
                     out.add(getOrCreate(KEY_REPORT));
                 } else {
                     insertIfAvailable(out, KEY_STORY);
                     insertIfNotAvailable(out, KEY_LEAVE, KEY_STORY);
+                }
+                if (true /* !join */) {
+                    insertIfAvailable(out, KEY_DISCUSS);
+                    insertIfNotAvailable2(out, KEY_GIFT, KEY_DISCUSS, KEY_STORY);
                 }
                 break;
             case MODE_GROUP:
@@ -1204,8 +1198,7 @@ public class ProfileActionsView extends View {
         @SuppressLint("UseCompatLoadingForDrawables")
         public void updateDrawable(@RawRes int animatedRes, @DrawableRes int filledRes, @DrawableRes int outlineRes) {
             if (animatedRes != 0) {
-                RLottieDrawable drawable = new RLottieDrawable(animatedRes, String.valueOf(animatedRes),
-                    dp(56), dp(56), false, null);
+                RLottieDrawable drawable = new RLottieDrawable(animatedRes, dp(56), dp(56), false, null);
                 drawable.setMasterParent(ProfileActionsView.this);
                 drawable.start();
                 drawableAnimated = drawable;

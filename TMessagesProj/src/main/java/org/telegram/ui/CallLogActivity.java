@@ -38,7 +38,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import tw.nekomimi.nekogram.helpers.MainTabsHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -124,8 +125,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
-import xyz.nextalone.nagram.NaConfig;
 
 public class CallLogActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, MainTabsActivity.TabFragmentDelegate {
 	private final int ADDITIONAL_LIST_HEIGHT_DP = Build.VERSION.SDK_INT >= 31 ? 48 : 0;
@@ -288,14 +287,14 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			if (!firstLoaded) {
 				return;
 			}
-			boolean scheduled = (Boolean) args[2];
-			if (scheduled) {
-				return;
-			}
-			ArrayList<MessageObject> arr = (ArrayList<MessageObject>) args[1];
-			for (MessageObject msg : arr) {
-				if (msg.messageOwner.action instanceof TLRPC.TL_messageActionPhoneCall) {
-					long fromId = msg.getFromChatId();
+            boolean scheduled = (Boolean) args[2];
+            if (scheduled) {
+                return;
+            }
+            ArrayList<MessageObject> arr = (ArrayList<MessageObject>) args[1];
+            for (MessageObject msg : arr) {
+                if (msg.messageOwner.action instanceof TLRPC.TL_messageActionPhoneCall) {
+                    long fromId = msg.getFromChatId();
 					long userID = fromId == getUserConfig().getClientUserId() ? msg.messageOwner.peer_id.user_id : fromId;
 					int callType = fromId == getUserConfig().getClientUserId() ? TYPE_OUT : TYPE_IN;
 					TLRPC.PhoneCallDiscardReason reason = msg.messageOwner.action.reason;
@@ -442,7 +441,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 				VoIPHelper.startCall(lastCallChat, null, null, false, getParentActivity(), CallLogActivity.this, getAccountInstance());
 				waitingForCallChatId = null;
 			}
-		}
+    }
 	}
 
 	private static boolean eq(long userId, ArrayList<TLRPC.User> users) {
@@ -693,10 +692,10 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		}
 	}
 
-	@Override
-	public boolean onFragmentCreate() {
-		super.onFragmentCreate();
-		getCalls(0, 50);
+    @Override
+    public boolean onFragmentCreate() {
+        super.onFragmentCreate();
+        getCalls(0, 50);
 		activeGroupCalls = getMessagesController().getActiveGroupCalls();
 
 		getNotificationCenter().addObserver(this, NotificationCenter.didReceiveNewMessages);
@@ -710,29 +709,25 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			hasMainTabs = arguments.getBoolean("hasMainTabs", false);
 		}
 
-		additionNavigationBarHeight = hasMainTabs ? dp(MainTabsHelper.getMainTabsHeightWithMargins()) : 0;
-		additionFloatingButtonOffset = hasMainTabs ? dp(MainTabsHelper.getMainTabsHeight() + MainTabsHelper.getMainTabsMargin()) : 0;
+		additionNavigationBarHeight = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+		additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
 		return true;
 	}
 
-	@Override
-	public void onFragmentDestroy() {
-		super.onFragmentDestroy();
+    @Override
+    public void onFragmentDestroy() {
+        super.onFragmentDestroy();
 		getNotificationCenter().removeObserver(this, NotificationCenter.didReceiveNewMessages);
 		getNotificationCenter().removeObserver(this, NotificationCenter.messagesDeleted);
 		getNotificationCenter().removeObserver(this, NotificationCenter.activeGroupCallsUpdated);
 		getNotificationCenter().removeObserver(this, NotificationCenter.chatInfoDidLoad);
 		getNotificationCenter().removeObserver(this, NotificationCenter.groupCallUpdated);
-		Bulletin.removeDelegate(this);
-	}
+    }
 
 	@SuppressLint("UseCompatLoadingForDrawables")
     @Override
 	public View createView(Context context) {
-		additionNavigationBarHeight = hasMainTabs ? dp(MainTabsHelper.getMainTabsHeightWithMargins()) : 0;
-		additionFloatingButtonOffset = hasMainTabs ? dp(MainTabsHelper.getMainTabsHeight() + MainTabsHelper.getMainTabsMargin()) : 0;
-
 		if (!hasMainTabs) {
 			actionBar.setBackButtonDrawable(new BackDrawable(false));
 		}
@@ -750,8 +745,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 				} else if (id == delete) {
 					showDeleteAlert(false);
 				}
-			}
-		});
+            }
+        });
 
 		ActionBarMenu menu = actionBar.createMenu();
 		otherItem = menu.addItem(10, R.drawable.ic_ab_other);
@@ -960,11 +955,10 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 	private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
 		final boolean hasActiveCalls = !activeGroupCalls.isEmpty();
 		final boolean hasCalls = !calls.isEmpty();
-		final boolean hasVisibleBottomNavigationBar = !NaConfig.INSTANCE.getHideBottomNavigationBar().Bool();
 
 		if (hasActiveCalls || hasCalls) {
 			items.add(UItem.asButton(ID_CREATE_CALL, R.drawable.menu_call_create, getString(R.string.GroupCallCreate2)).accent());
-			if (hasVisibleBottomNavigationBar && !getUserConfig().showCallsTab) {
+			if (!getUserConfig().showCallsTab) {
 				items.add(UItem.asButton(ID_SHOW_IN_MAIN_TABS, R.drawable.menu_add_tab_24, getString(R.string.GroupCallShowInMainTabs)).accent());
 			}
 			items.add(UItem.asShadow(null));
@@ -1049,9 +1043,6 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 
 	private void onClick(UItem item, View view, int position, float x, float y) {
 		if (item.id == ID_SHOW_IN_MAIN_TABS) {
-			if (NaConfig.INSTANCE.getHideBottomNavigationBar().Bool()) {
-				return;
-			}
 			setCallsTabVisible(true);
 			BulletinFactory.of(CallLogActivity.this)
 				.createSimpleBulletin(R.raw.contact_check, AndroidUtilities.replaceTags(getString(R.string.GroupCallTabWasShownTitle)), getString(R.string.UndoNoCaps), Bulletin.DURATION_PROLONG, true, () -> setCallsTabVisible(false))
@@ -1127,7 +1118,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 	public void onBecomeFullyVisible() {
 		super.onBecomeFullyVisible();
 
-		if (!hideCallTabsHintWasShown && !NaConfig.INSTANCE.getHideBottomNavigationBar().Bool() && getUserConfig().showCallsTab && MessagesController.getGlobalMainSettings().getInt("hidecallshint", 0) < 2) {
+		if (!hideCallTabsHintWasShown && getUserConfig().showCallsTab && MessagesController.getGlobalMainSettings().getInt("hidecallshint", 0) < 2) {
 			hideCallTabsHintView = new HintView2(getContext(), HintView2.DIRECTION_TOP);
 			hideCallTabsHintView.setDuration(3000);
 			hideCallTabsHintView.setJoint(1, -(12 + 13));
@@ -1245,8 +1236,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 	private void createActionMode() {
 		if (actionBar.actionModeIsExist(null)) {
 			return;
-		}
-		final ActionBarMenu actionMode = actionBar.createActionMode();
+        }
+        final ActionBarMenu actionMode = actionBar.createActionMode();
 
 		if (hasMainTabs) {
 			actionModeCloseView = new ImageView(getContext());
@@ -1453,7 +1444,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			if (!firstLoaded) {
 				resumeDelayedFragmentAnimation();
 			}
-			firstLoaded = true;
+            firstLoaded = true;
 			otherItem.setVisibility(calls.isEmpty() ? View.GONE : View.VISIBLE);
 			if (emptyView != null) {
 				emptyView.showTextView();
@@ -1463,7 +1454,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 			}
 		}), ConnectionsManager.RequestFlagFailOnServerErrors);
 		getConnectionsManager().bindRequestToGuid(reqId, classGuid);
-	}
+    }
 
 	@Override
 	public void onResume() {
@@ -1473,8 +1464,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		}
 	}
 
-	@Override
-	public void onRequestPermissionsResultFragment(int requestCode, String[] permissions, int[] grantResults) {
+    @Override
+    public void onRequestPermissionsResultFragment(int requestCode, String[] permissions, int[] grantResults) {
 		if (requestCode == 101 || requestCode == 102 || requestCode == 103) {
 			boolean allGranted = true;
 			for (int grantResult : grantResults) {
@@ -1490,11 +1481,11 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 					TLRPC.UserFull userFull = lastCallUser != null ? getMessagesController().getUserFull(lastCallUser.id) : null;
 					VoIPHelper.startCall(lastCallUser, requestCode == 102, requestCode == 102 || userFull != null && userFull.video_calls_available, getParentActivity(), null, getAccountInstance());
 				}
-			} else {
-				VoIPHelper.permissionDenied(getParentActivity(), null, requestCode);
-			}
-		}
-	}
+            } else {
+                VoIPHelper.permissionDenied(getParentActivity(), null, requestCode);
+            }
+        }
+    }
 
 	private static class CallLogRow {
 		public long call_id;
@@ -2031,7 +2022,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		ItemOptions io = ItemOptions.makeOptions(this, otherItem);
 		// io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
 		io.setDimAlpha(0x08);
-		if (!NaConfig.INSTANCE.getHideBottomNavigationBar().Bool() && getUserConfig().showCallsTab) {
+		if (getUserConfig().showCallsTab) {
 			io.add(R.drawable.msg_archive_hide, getString(R.string.HideCallTab), () -> {
 				setCallsTabVisible(false);
 				final BulletinFactory factory = hasMainTabs ? BulletinFactory.global() : BulletinFactory.of(CallLogActivity.this);
@@ -2082,8 +2073,8 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 		}
 
 		final int additionalList = dp(48) + (int) topPanelLayout.getAnimatedHeightWithPadding(dp(7));
-		final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(MainTabsHelper.getMainTabsMargin());
-		final int mainTabTop = mainTabBottom - dp(MainTabsHelper.getMainTabsHeight());
+		final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
+		final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
 
 		iBlur3PositionActionBar.set(0, -additionalList, fragmentView.getMeasuredWidth(), actionBar.getMeasuredHeight() + additionalList);
 		iBlur3PositionMainTabs.set(0, mainTabTop, fragmentView.getMeasuredWidth(), mainTabBottom);

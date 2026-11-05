@@ -24,9 +24,13 @@ public class UnifiedPushListenerServiceProvider implements PushListenerControlle
     public void onRequestPushToken() {
         String currentPushString = SharedConfig.pushString;
         if (!TextUtils.isEmpty(currentPushString)) {
-            FileLog.d("UnifiedPush endpoint = " + currentPushString);
+            if (BuildVars.DEBUG_PRIVATE_VERSION && BuildVars.LOGS_ENABLED) {
+                FileLog.d("UnifiedPush endpoint = " + currentPushString);
+            }
         } else {
-            FileLog.d("No UnifiedPush string found");
+            if (BuildVars.LOGS_ENABLED) {
+                FileLog.d("No UnifiedPush string found");
+            }
         }
         Utilities.globalQueue.postRunnable(() -> {
             try {
@@ -34,7 +38,7 @@ public class UnifiedPushListenerServiceProvider implements PushListenerControlle
                 SharedConfig.saveConfig();
                 if (UnifiedPush.getAckDistributor(ApplicationLoader.applicationContext) == null) {
                     List<String> distributors = UnifiedPush.getDistributors(ApplicationLoader.applicationContext);
-                    if (distributors.size() > 0) {
+                    if (!distributors.isEmpty()) {
                         String distributor =  distributors.get(0);
                         UnifiedPush.saveDistributor(ApplicationLoader.applicationContext, distributor);
                     }
@@ -42,7 +46,7 @@ public class UnifiedPushListenerServiceProvider implements PushListenerControlle
                 UnifiedPush.register(
                         ApplicationLoader.applicationContext,
                         "default",
-                        "Telegram Simple Push",
+                        "Nagram Web Push",
                         null
                 );
             } catch (Throwable e) {

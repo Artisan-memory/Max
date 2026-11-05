@@ -3,10 +3,6 @@ package org.telegram.messenger.utils;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Build;
-import android.os.SystemClock;
-
-import com.google.android.exoplayer2.util.Log;
-import com.google.common.util.concurrent.AtomicDouble;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
@@ -281,7 +277,6 @@ public class BitmapsCache {
                             } catch (Exception e) {
 
                             }
-                            bitmap[i] = null;
                         }
                     }
                     randomAccessFile.close();
@@ -642,7 +637,7 @@ public class BitmapsCache {
             }
             lastSize = size;
             for (int i = 0; i < N; i++) {
-                if (recreateBitmaps || bitmap[i] == null || bitmap[i].isRecycled()) {
+                if (recreateBitmaps || bitmap[i] == null) {
                     if (bitmap[i] != null) {
                         Bitmap bitmapToRecycle = bitmap[i];
                         Utilities.globalQueue.postRunnable(() -> {
@@ -673,7 +668,7 @@ public class BitmapsCache {
                 bitmap[i] = null;
                 byteArrayOutputStream[i] = null;
             }
-            if (bitmapsToRecycle != null && !bitmapsToRecycle.isEmpty()) {
+            if (!bitmapsToRecycle.isEmpty()) {
                 ArrayList<Bitmap> finalBitmapsToRecycle = bitmapsToRecycle;
                 Utilities.globalQueue.postRunnable(() -> {
                     for (Bitmap bitmap : finalBitmapsToRecycle) {

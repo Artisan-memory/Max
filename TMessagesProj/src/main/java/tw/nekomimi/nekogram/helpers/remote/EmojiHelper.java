@@ -1,19 +1,15 @@
 package tw.nekomimi.nekogram.helpers.remote;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
-import android.text.Spannable;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.Base64;
@@ -42,7 +38,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Bulletin;
-import org.telegram.ui.Components.ColoredImageSpan;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -56,9 +51,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
 import tw.nekomimi.nekogram.NekoConfig;
@@ -77,25 +70,20 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             "\uD83D\uDE14",
             "\uD83D\uDE28"
     };
-
-    private static final char APPLE_LOGO_CHAR = '\uF8FF';
-    private static final float APPLE_LOGO_SCALE_X = 0.69f;
-    private static final float APPLE_LOGO_SCALE_Y = 0.92f;
-
     private static volatile EmojiHelper Instance;
     private static int currentAccount = UserConfig.selectedAccount;
     private static TextPaint textPaint;
 
     private final HashMap<String, Typeface> typefaceCache = new HashMap<>();
-    private final CopyOnWriteArrayList<EmojiPackBase> emojiPacksInfo = new CopyOnWriteArrayList<>();
+    private final ArrayList<EmojiPackBase> emojiPacksInfo = new ArrayList<>();
     private final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nekoemojis", Context.MODE_PRIVATE);
     private final HashMap<String, Pair<EmojiPackInfo, Boolean[]>> loadingEmojiPacks = new HashMap<>();
-    private final CopyOnWriteArrayList<EmojiPackLoadListener> listeners = new CopyOnWriteArrayList<>();
+    private final ArrayList<EmojiPackLoadListener> listeners = new ArrayList<>();
 
     private String emojiPack;
-    private static Typeface systemEmojiTypeface;
+    private Typeface systemEmojiTypeface;
     private Bitmap systemEmojiPreview;
-    private static boolean loadSystemEmojiFailed = false;
+    private boolean loadSystemEmojiFailed = false;
     private boolean loadingPack = false;
     private String pendingDeleteEmojiPackId;
     private Bulletin emojiPackBulletin;
@@ -128,7 +116,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
         return localInstance;
     }
 
-    public static File getSystemEmojiFontPathLegacy() {
+    public static File getSystemEmojiFontPath() {
         try (var br = new BufferedReader(new FileReader("/system/etc/fonts.xml"))) {
             String line;
             var ignored = false;
@@ -238,7 +226,12 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
         }
         try {
             Typeface typeface;
-            typeface = new Typeface.Builder(path).build();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                typeface = new Typeface.Builder(path)
+                        .build();
+            } else {
+                typeface = Typeface.createFromFile(path);
+            }
             return typeface != null && !typeface.equals(Typeface.DEFAULT);
         } catch (Exception ignored) {
             return false;
@@ -247,23 +240,21 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
 
     public static void drawEmojiFont(Canvas canvas, int x, int y, Typeface typeface, String emoji, int emojiSize) {
         int fontSize = (int) (emojiSize * 0.85f);
+        Rect areaRect = new Rect(0, 0, emojiSize, emojiSize);
         if (textPaint == null) {
             textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             textPaint.setTextAlign(Paint.Align.CENTER);
-            textPaint.setTextLocale(Locale.forLanguageTag("und-Zsye"));
         }
         textPaint.setTypeface(typeface);
         textPaint.setTextSize(fontSize);
-        var fm = textPaint.getFontMetricsInt();
-        var textHeight = fm.descent - fm.ascent;
-        var baseline = y + (emojiSize - textHeight) / 2f - fm.ascent;
-        var centerX = x + emojiSize / 2f;
-        canvas.drawText(emoji, centerX, baseline, textPaint);
+        Rect textRect = new Rect();
+        textPaint.getTextBounds(emoji, 0, emoji.length(), textRect);
+        canvas.drawText(emoji, areaRect.centerX() + x, -textRect.top + y, textPaint);
     }
 
     public Long getEmojiSize() {
         return getAllEmojis().parallelStream()
-                .filter(file -> !(file.getName().startsWith(emojiPack) || file.getName().endsWith(emojiPack)))
+                .filter(file -> !file.getName().startsWith(emojiPack))
                 .filter(file -> !isValidCustomPack(file))
                 .map(EmojiHelper::calculateFolderSize)
                 .reduce(0L, Long::sum);
@@ -271,7 +262,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
 
     public void deleteAll() {
         getAllEmojis().parallelStream()
-                .filter(file -> !(file.getName().startsWith(emojiPack) || file.getName().endsWith(emojiPack)))
+                .filter(file -> !file.getName().startsWith(emojiPack))
                 .filter(file -> !isValidCustomPack(file))
                 .forEach(EmojiHelper::deleteFolder);
     }
@@ -308,18 +299,11 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
         }
     }
 
-    public static Typeface getSystemEmojiTypeface() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return null;
-        }
+    public Typeface getSystemEmojiTypeface() {
         if (!loadSystemEmojiFailed && systemEmojiTypeface == null) {
-            var font = getSystemEmojiFontPathLegacy();
+            var font = getSystemEmojiFontPath();
             if (font != null) {
-                try {
-                    systemEmojiTypeface = Typeface.createFromFile(font);
-                } catch (Exception e) {
-                    FileLog.e("Failed to load system emoji font: " + font.getAbsolutePath(), e);
-                }
+                systemEmojiTypeface = Typeface.createFromFile(font);
             }
             if (systemEmojiTypeface == null) {
                 loadSystemEmojiFailed = true;
@@ -343,13 +327,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             if (!emojiFile.exists()) {
                 return null;
             }
-            try {
-                typeface = Typeface.createFromFile(emojiFile);
-                typefaceCache.put(pack.packId, typeface);
-            } catch (Exception e) {
-                FileLog.e("Failed to load emoji font: " + pack.fileLocation, e);
-                return null;
-            }
+            typefaceCache.put(pack.packId, typeface = Typeface.createFromFile(emojiFile));
         } else {
             typeface = typefaceCache.get(pack.packId);
         }
@@ -408,7 +386,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
     }
 
     public ArrayList<EmojiPackBase> getEmojiPacks() {
-        return new ArrayList<>(emojiPacksInfo);
+        return emojiPacksInfo;
     }
 
     public ArrayList<EmojiPackInfo> getEmojiPacksInfo() {
@@ -446,6 +424,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
     }
 
     public ArrayList<File> getAllVersions(String emojiID) {
+        if (emojiID.startsWith("_v")) return getAllVersionsLocal(emojiID);
         return getAllVersions(emojiID, -1);
     }
 
@@ -458,8 +437,14 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
 
     public ArrayList<File> getAllVersions(String emojiID, int version) {
         return getAllEmojis().parallelStream()
-                .filter(file -> file.getName().startsWith(emojiID) || file.getName().endsWith(emojiID))
+                .filter(file -> file.getName().startsWith(emojiID))
                 .filter(file -> version == -1 || !file.getName().endsWith("_v" + version))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    public ArrayList<File> getAllVersionsLocal(String version) {
+        return getAllEmojis().parallelStream()
+                .filter(file -> file.getName().endsWith(version))
                 .collect(Collectors.toCollection(ArrayList::new));
     }
 
@@ -512,7 +497,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             try (FileInputStream inputStream = new FileInputStream(old)) {
                 AndroidUtilities.copyFile(inputStream, newFile);
             } catch (IOException e) {
-                FileLog.e(e);
+                e.printStackTrace();
             }
             if (newFile.isFile() && newFile.exists() && newFile.canRead()) {
                 loadingEmojiPacks.remove(pack.fileLocation);
@@ -581,13 +566,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
         try (FileInputStream inputStream = new FileInputStream(emojiFile)) {
             AndroidUtilities.copyFile(inputStream, emojiFont);
         }
-        Typeface typeface;
-        try {
-            typeface = Typeface.createFromFile(emojiFont);
-        } catch (RuntimeException e) {
-            FileLog.e("Failed to create typeface from emoji font: " + emojiFont.getAbsolutePath(), e);
-            throw new IOException("Invalid or corrupted font file", e);
-        }
+        Typeface typeface = Typeface.createFromFile(emojiFont);
         Bitmap bitmap = drawPreviewBitmap(typeface);
         File emojiPreview = new File(emojiDir, "preview.png");
         try (FileOutputStream outputStream = new FileOutputStream(emojiPreview)) {
@@ -629,7 +608,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
     }
 
     private void loadCustomEmojiPacks() {
-        ArrayList<EmojiPackBase> customPacks = getAllEmojis().parallelStream()
+        getAllEmojis().parallelStream()
                 .filter(EmojiHelper::isValidCustomPack)
                 .sorted(Comparator.comparingLong(File::lastModified))
                 .map(file -> {
@@ -637,42 +616,31 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
                     emojiPackBase.loadFromFile(file);
                     return emojiPackBase;
                 })
-                .collect(Collectors.toCollection(ArrayList::new));
-        emojiPacksInfo.addAll(customPacks);
+                .forEach(emojiPacksInfo::add);
+    }
 
-        if (emojiPack != null && !emojiPack.isEmpty()) {
-            boolean matched = customPacks.stream().anyMatch(p -> Objects.equals(p.getPackId(), emojiPack));
-            if (!matched) {
-                for (File f : getAllEmojis()) {
-                    if (isValidCustomPack(f)) {
-                        String name = f.getName();
-                        if (name.endsWith(emojiPack) || name.startsWith(emojiPack)) {
-                            EmojiPackBase pm = new EmojiPackBase();
-                            pm.loadFromFile(f);
-                            String newPackId = pm.getPackId();
-                            preferences.edit().putString("emoji_pack", newPackId).apply();
-                            emojiPack = newPackId;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
+    public boolean isSelectedCustomEmojiPack() {
+        return getAllEmojis().parallelStream()
+                .filter(EmojiHelper::isValidCustomPack)
+                .anyMatch(file -> file.getName().endsWith(emojiPack));
     }
 
     public void cancelableDelete(BaseFragment fragment, EmojiPackBase emojiPackBase, OnBulletinAction onUndoBulletinAction) {
         if (emojiPackBulletin != null && pendingDeleteEmojiPackId != null) {
             AlertDialog progressDialog = new AlertDialog(fragment.getParentActivity(), 3);
             emojiPackBulletin.hide(false, 0);
-            new Thread(() -> {
-                do {
-                    SystemClock.sleep(50);
-                } while (pendingDeleteEmojiPackId != null);
-                AndroidUtilities.runOnUIThread(() -> {
-                    progressDialog.dismiss();
-                    cancelableDelete(fragment, emojiPackBase, onUndoBulletinAction);
-                });
-            }).start();
+            new Thread() {
+                @Override
+                public void run() {
+                    do {
+                        SystemClock.sleep(50);
+                    } while (pendingDeleteEmojiPackId != null);
+                    AndroidUtilities.runOnUIThread(() -> {
+                        progressDialog.dismiss();
+                        cancelableDelete(fragment, emojiPackBase, onUndoBulletinAction);
+                    });
+                }
+            }.start();
             progressDialog.setCanCancel(false);
             progressDialog.showDelayed(150);
             return;
@@ -685,8 +653,8 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
         }
         EmojiSetBulletinLayout bulletinLayout = new EmojiSetBulletinLayout(
                 fragment.getParentActivity(),
-                getString(R.string.EmojiSetRemoved),
-                LocaleController.formatString(R.string.EmojiSetRemovedInfo, emojiPackBase.getPackName()),
+                LocaleController.getString("EmojiSetRemoved", R.string.EmojiSetRemoved),
+                LocaleController.formatString("EmojiSetRemovedInfo", R.string.EmojiSetRemovedInfo, emojiPackBase.getPackName()),
                 emojiPackBase,
                 null
         );
@@ -696,11 +664,14 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             }
             pendingDeleteEmojiPackId = null;
             onUndoBulletinAction.onUndo();
-        }).setDelayedAction(() -> new Thread(() -> {
-            deleteEmojiPack(emojiPackBase);
-            reloadEmoji();
-            pendingDeleteEmojiPackId = null;
-        }).start());
+        }).setDelayedAction(() -> new Thread() {
+            @Override
+            public void run() {
+                deleteEmojiPack(emojiPackBase);
+                reloadEmoji();
+                pendingDeleteEmojiPackId = null;
+            }
+        }.start());
         bulletinLayout.setButton(undoButton);
         emojiPackBulletin = Bulletin.make(fragment, bulletinLayout, Bulletin.DURATION_LONG).show();
     }
@@ -779,7 +750,12 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             serializedData.cleanup();
 
             AndroidUtilities.runOnUIThread(() -> {
-                emojiPacksInfo.removeIf(emojiPackBase -> emojiPackBase instanceof EmojiPackInfo);
+                var iterator = emojiPacksInfo.listIterator();
+                while (iterator.hasNext()) {
+                    if (iterator.next() instanceof EmojiPackInfo) {
+                        iterator.remove();
+                    }
+                }
                 emojiPacksInfo.addAll(packs);
             });
         }
@@ -788,7 +764,7 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
 
     @Override
     protected void onLoadSuccess(ArrayList<JSONObject> responses, Delegate delegate) {
-        var json = !responses.isEmpty() ? responses.get(0) : null;
+        var json = responses.size() > 0 ? responses.get(0) : null;
         if (json == null) {
             return;
         }
@@ -893,7 +869,8 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
                 return;
             }
             for (EmojiPackBase emojiPackBase : emojiPacksInfo) {
-                if (emojiPackBase instanceof EmojiPackInfo emojiPackInfo) {
+                if (emojiPackBase instanceof EmojiPackInfo) {
+                    EmojiPackInfo emojiPackInfo = (EmojiPackInfo) emojiPackBase;
                     boolean update = isInstalledOldVersion(emojiPackInfo.packId, emojiPackInfo.packVersion);
                     if (emojiPack.equals(emojiPackInfo.packId)) {
                         if (!isPackInstalled(emojiPackInfo)) {
@@ -949,14 +926,10 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
 
         public void loadFromFile(File file) {
             String fileName = file.getName();
-            int versionSep = fileName.lastIndexOf("_v");
-            if (versionSep == -1) {
-                packName = fileName;
-                packId = fileName;
-            } else {
-                packName = fileName.substring(0, versionSep);
-                packId = packName;
-            }
+            packName = fileName;
+            int versionSep = packName.lastIndexOf("_v");
+            packName = packName.substring(0, versionSep);
+            packId = fileName.substring(versionSep);
             File fileFont = new File(file, packName + ".ttf");
             fileLocation = fileFont.getAbsolutePath();
             preview = file.getAbsolutePath() + "/preview.png";
@@ -1062,49 +1035,5 @@ public class EmojiHelper extends BaseRemoteHelper implements NotificationCenter.
             subtitleTextView.setText(description);
             imageView.setImage(data.getPreview(), null, null);
         }
-    }
-
-    public static boolean containsAppleLogo(CharSequence s) {
-        return s != null && TextUtils.indexOf(s, APPLE_LOGO_CHAR) >= 0;
-    }
-
-    public static boolean replaceAppleLogo(Spannable s, Paint.FontMetricsInt fontMetrics) {
-        boolean replaced = false;
-        ColoredImageSpan[] imageSpans = s.getSpans(0, s.length(), ColoredImageSpan.class);
-        for (int i = 0, length = s.length(); i < length; i++) {
-            if (s.charAt(i) != APPLE_LOGO_CHAR) {
-                continue;
-            }
-            boolean hasImage = false;
-            if (imageSpans != null) {
-                for (ColoredImageSpan imageSpan : imageSpans) {
-                    if (imageSpan != null && s.getSpanStart(imageSpan) == i && s.getSpanEnd(imageSpan) == i + 1) {
-                        hasImage = true;
-                        break;
-                    }
-                }
-            }
-            if (hasImage) {
-                continue;
-            }
-            ColoredImageSpan imageSpan = new ColoredImageSpan(R.drawable.ic_apple_logo);
-            imageSpan.setRelativeSize(fontMetrics);
-            imageSpan.setScale(APPLE_LOGO_SCALE_X, APPLE_LOGO_SCALE_Y);
-            s.setSpan(imageSpan, i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            replaced = true;
-        }
-        return replaced;
-    }
-
-    public static CharSequence removeEmojiSpans(CharSequence title) {
-        if (!(title instanceof Spanned)) {
-            return title;
-        }
-        SpannableStringBuilder result = new SpannableStringBuilder(title);
-        Emoji.EmojiSpan[] emojiSpans = result.getSpans(0, result.length(), Emoji.EmojiSpan.class);
-        for (Emoji.EmojiSpan emojiSpan : emojiSpans) {
-            result.removeSpan(emojiSpan);
-        }
-        return result;
     }
 }

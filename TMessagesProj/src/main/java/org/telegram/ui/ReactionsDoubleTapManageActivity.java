@@ -1,7 +1,5 @@
 package org.telegram.ui;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -25,7 +23,6 @@ import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -70,7 +67,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
 
     @Override
     public View createView(Context context) {
-        actionBar.setTitle(getString(R.string.Reactions));
+        actionBar.setTitle(LocaleController.getString(R.string.Reactions));
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
 
@@ -112,12 +109,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
                         break;
                     case 2:
                         TextInfoPrivacyCell cell = new TextInfoPrivacyCell(context);
-                        cell.setText(AndroidUtilities.replaceArrows(
-                            AndroidUtilities.replaceSingleTag(
-                                getString(R.string.DoubleTapPreviewRational) + "\n\n" + "**" + getString(R.string.DoubleTapAction) + " >**",
-                                () -> Browser.openUrl(getContext(), "https://t.me/nasettings/chat?r=DoubleTapIncoming")
-                            ), true
-                        ));
+                        cell.setText(LocaleController.getString(R.string.DoubleTapPreviewRational));
                         view = cell;
                         break;
                     case 3:
@@ -212,7 +204,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
             textView = new TextView(context);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             textView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-            textView.setText(getString(R.string.DoubleTapSetting));
+            textView.setText(LocaleController.getString(R.string.DoubleTapSetting));
             addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, 48, 0));
 
             imageDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, AndroidUtilities.dp(24));

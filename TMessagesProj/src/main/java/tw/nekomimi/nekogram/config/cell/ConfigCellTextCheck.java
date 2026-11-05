@@ -1,32 +1,35 @@
 package tw.nekomimi.nekogram.config.cell;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.LocaleController;
 import org.telegram.ui.Cells.TextCheckCell;
 
 import tw.nekomimi.nekogram.config.CellGroup;
 import tw.nekomimi.nekogram.config.ConfigItem;
 
-public class ConfigCellTextCheck extends AbstractConfigCell implements WithBindConfig, WithKey {
+public class ConfigCellTextCheck extends AbstractConfigCell {
     private final ConfigItem bindConfig;
-    private final CharSequence title;
+    private final String title;
     private final String subtitle;
     private boolean enabled = true;
     public TextCheckCell cell;
 
     public ConfigCellTextCheck(ConfigItem bind) {
-        this(bind, null);
+        this.bindConfig = bind;
+        this.title = LocaleController.getString(bindConfig.getKey());
+        this.subtitle = null;
     }
 
     public ConfigCellTextCheck(ConfigItem bind, String subtitle) {
-        this(bind, subtitle, null);
+        this.bindConfig = bind;
+        this.title = LocaleController.getString(bindConfig.getKey());
+        this.subtitle = subtitle;
     }
 
-    public ConfigCellTextCheck(ConfigItem bind, String subtitle, CharSequence customTitle) {
+    public ConfigCellTextCheck(ConfigItem bind, String subtitle, String customTitle) {
         this.bindConfig = bind;
-        this.title = customTitle == null ? getString(bindConfig.getKey()) : customTitle;
+        this.title = customTitle;
         this.subtitle = subtitle;
     }
 
@@ -38,7 +41,7 @@ public class ConfigCellTextCheck extends AbstractConfigCell implements WithBindC
         return bindConfig;
     }
 
-    public CharSequence getTitle() {
+    public String getTitle() {
         return title;
     }
 
@@ -52,18 +55,17 @@ public class ConfigCellTextCheck extends AbstractConfigCell implements WithBindC
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
-        if (this.cell != null) {
+        if (this.cell != null)
             this.cell.setEnabled(this.enabled);
-        }
     }
 
     public void onBindViewHolder(RecyclerView.ViewHolder holder) {
         TextCheckCell cell = (TextCheckCell) holder.itemView;
         this.cell = cell;
         if (subtitle == null) {
-            cell.setTextAndCheck(title, bindConfig.Bool(), cellGroup.needSetDivider(this), true);
+            cell.setTextAndCheck(title, bindConfig.Bool(), cellGroup.needSetDivider(this));
         } else {
-            cell.setTextAndValueAndCheck(title.toString(), subtitle, bindConfig.Bool(), true, cellGroup.needSetDivider(this), true);
+            cell.setTextAndValueAndCheck(title, subtitle, bindConfig.Bool(), true, cellGroup.needSetDivider(this));
         }
         cell.setEnabled(enabled, null);
     }
@@ -77,3 +79,4 @@ public class ConfigCellTextCheck extends AbstractConfigCell implements WithBindC
         cellGroup.runCallback(bindConfig.getKey(), newV);
     }
 }
+

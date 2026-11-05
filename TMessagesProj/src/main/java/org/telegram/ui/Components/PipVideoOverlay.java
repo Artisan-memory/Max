@@ -43,7 +43,7 @@ import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
-import com.google.android.exoplayer2.C;
+import androidx.media3.common.C;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -1082,7 +1082,7 @@ public class PipVideoOverlay implements IPipSourceDelegate {
                 isResumedByActivityManager = appProcessInfos.get(0).importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
             }
 
-            if (!inAppOnly && (!isResumedByActivityManager || !LaunchActivity.isResumed)) {
+            if (!inAppOnly && (!isResumedByActivityManager || !LaunchActivity.isResumed())) {
                 LaunchActivity.onResumeStaticCallback = v::callOnClick;
 
                 Context ctx = ApplicationLoader.applicationContext;

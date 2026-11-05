@@ -50,6 +50,8 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ListView.RecyclerListViewWithOverlayDraw;
 import org.telegram.ui.Components.Premium.PremiumLockIconView;
 
+import tw.nekomimi.nekogram.utils.VibrateUtil;
+
 public class StickerEmojiCell extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, RecyclerListViewWithOverlayDraw.OverlayView {
 
     private ImageReceiver imageView;
@@ -368,7 +370,7 @@ public class StickerEmojiCell extends FrameLayout implements NotificationCenter.
                 TLRPC.DocumentAttribute attribute = sticker.attributes.get(a);
                 if (attribute instanceof TLRPC.TL_documentAttributeSticker) {
                     if (attribute.alt != null && attribute.alt.length() > 0) {
-                        emojiTextView.setText(Emoji.replaceEmoji(attribute.alt, emojiTextView.getPaint().getFontMetricsInt(), false));
+                        emojiTextView.setText(attribute.alt);
                         descr = attribute.alt + " " + descr;
                     }
                     break;

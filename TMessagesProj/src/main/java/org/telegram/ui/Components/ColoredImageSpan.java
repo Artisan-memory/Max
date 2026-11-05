@@ -25,7 +25,6 @@ public class ColoredImageSpan extends ReplacementSpan {
     public Drawable drawable;
     public boolean recolorDrawable = true;
 
-    boolean ignorePaintAlpha = false;
     boolean usePaintColor = true;
     public boolean useLinkPaintColor = false;
     int colorKey;
@@ -65,11 +64,6 @@ public class ColoredImageSpan extends ReplacementSpan {
         this.verticalAlignment = verticalAlignment;
     }
 
-    public ColoredImageSpan(Drawable drawable, boolean ignorePaintTextAlpha) {
-        this(drawable, ALIGN_DEFAULT);
-        this.ignorePaintAlpha = ignorePaintTextAlpha;
-    }
-
     private boolean isRelativeSize;
     private Paint.FontMetricsInt fontMetrics;
     public void setRelativeSize(Paint.FontMetricsInt fontMetricsInt) {
@@ -96,9 +90,10 @@ public class ColoredImageSpan extends ReplacementSpan {
         translateY = ty;
     }
 
-    public void translate(float tx, float ty) {
+    public ColoredImageSpan translate(float tx, float ty) {
         translateX = tx;
         translateY = ty;
+        return this;
     }
 
     public void rotate(float r) {
@@ -174,23 +169,20 @@ public class ColoredImageSpan extends ReplacementSpan {
             if (rotate != 1f) {
                 canvas.rotate(rotate, drawable.getBounds().centerX(), drawable.getBounds().centerY());
             }
-            if (ignorePaintAlpha) {
-                drawable.setAlpha((int) (alpha * 255));
+            if (drawableColorIsPaintColor) {
+                drawable.setAlpha((int) (0xFF * alpha * (paint.getAlpha() / (float) Color.alpha(drawableColor))));
             } else {
-                if (drawableColorIsPaintColor) {
-                    drawable.setAlpha((int) (0xFF * alpha * (paint.getAlpha() / (float) Color.alpha(drawableColor))));
-                } else {
-                    drawable.setAlpha((int) (paint.getAlpha() * alpha));
-                }
+                drawable.setAlpha((int) (paint.getAlpha() * alpha));
             }
             drawable.draw(canvas);
         }
         canvas.restore();
     }
 
-    public void setColorKey(int colorKey) {
+    public ColoredImageSpan setColorKey(int colorKey) {
         this.colorKey = colorKey;
         usePaintColor = colorKey < 0;
+        return this;
     }
 
     public void setTopOffset(int topOffset) {
@@ -201,17 +193,20 @@ public class ColoredImageSpan extends ReplacementSpan {
         this.checkColorDelegate = checkColorDelegate;
     }
 
-    public void setScale(float sx) {
+    public ColoredImageSpan setScale(float sx) {
         scaleX = sx;
+        return this;
     }
 
-    public void setScale(float sx, float sy) {
+    public ColoredImageSpan setScale(float sx, float sy) {
         scaleX = sx;
         scaleY = sy;
+        return this;
     }
 
-    public void setOverrideColor(int red) {
+    public ColoredImageSpan setOverrideColor(int red) {
         overrideColor = red;
+        return this;
     }
 
     public void setAlpha(float v) {

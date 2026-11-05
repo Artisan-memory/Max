@@ -1,7 +1,5 @@
 package tw.nekomimi.nekogram;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.content.Context;
 import android.graphics.Canvas;
 import android.os.SystemClock;
@@ -27,6 +25,7 @@ import org.telegram.messenger.SvgHelper;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
@@ -34,8 +33,8 @@ import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.Locale;
 
+import tw.nekomimi.nekogram.helpers.MessageHelper;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
-import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 
 public class DatacenterActivity extends BaseNekoSettingsActivity implements NotificationCenter.NotificationCenterDelegate {
 
@@ -120,7 +119,7 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
         if (force) {
             listAdapter.notifyItemChanged(position);
         }
-        datacenterInfo.pingId = ConnectionsManager.getInstance(currentAccount).checkProxy("ping.neko", datacenterInfo.id, null, null, null, time -> AndroidUtilities.runOnUIThread(() -> {
+        datacenterInfo.pingId = ConnectionsManager.native_checkProxy(currentAccount, "ping.neko", datacenterInfo.id, "", "", "", time -> AndroidUtilities.runOnUIThread(() -> {
             datacenterInfo.availableCheckTime = SystemClock.elapsedRealtime();
             datacenterInfo.checking = false;
             if (time == -1) {
@@ -136,7 +135,7 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
 
     @Override
     protected String getActionBarTitle() {
-        return getString(R.string.DatacenterStatus);
+        return LocaleController.getString("DatacenterStatus", R.string.DatacenterStatus);
     }
 
     @Override
@@ -160,7 +159,7 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
         }
 
         @Override
-        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        public void onBindViewHolder(RecyclerView.ViewHolder holder, int position) {
             switch (holder.getItemViewType()) {
                 case 1: {
                     if (position == datacenters2Row) {
@@ -172,7 +171,7 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
                 }
                 case 4: {
                     HeaderCell cell = (HeaderCell) holder.itemView;
-                    cell.setText(getString(R.string.DatacenterStatus));
+                    cell.setText(LocaleController.getString("DatacenterStatus", R.string.DatacenterStatus));
                     break;
                 }
                 case Integer.MAX_VALUE: {
@@ -251,7 +250,7 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
             textView.setLinkTextColor(getThemedColor(Theme.key_windowBackgroundWhiteLinkText));
             textView.setHighlightColor(getThemedColor(Theme.key_windowBackgroundWhiteLinkSelection));
             textView.setMovementMethod(new AndroidUtilities.LinkMovementMethodMy());
-            textView.setText(getSpannedString(R.string.DatacenterStatusAbout));
+            textView.setText(getSpannedString(R.string.DatacenterStatusAbout, "https://core.telegram.org/api/datacenter"));
 
             setSticker();
         }
@@ -353,7 +352,7 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
         }
 
         public void setDC(NekoConfig.DatacenterInfo info, boolean divider) {
-            textView.setText(String.format(Locale.US, "DC%d %s, %s", info.id, getDCName(info.id), getDCLocation(info.id)));
+            textView.setText(String.format(Locale.US, "DC%d %s, %s", info.id, MessageHelper.getDCName(info.id), MessageHelper.getDCLocation(info.id)));
             currentInfo = info;
             needDivider = divider;
             setWillNotDraw(!needDivider);
@@ -363,21 +362,21 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
         public void updateStatus() {
             int colorKey;
             if (currentInfo.checking) {
-                valueTextView.setText(getString(R.string.Checking));
+                valueTextView.setText(LocaleController.getString("Checking", R.string.Checking));
                 colorKey = Theme.key_windowBackgroundWhiteGrayText2;
             } else if (currentInfo.available) {
                 if (currentInfo.ping >= 1000) {
-                    valueTextView.setText(String.format("%s, %s", getString(R.string.SpeedSlow), LocaleController.formatString(R.string.Ping, currentInfo.ping)));
+                    valueTextView.setText(String.format("%s, %s", LocaleController.getString("SpeedSlow", R.string.SpeedSlow), LocaleController.formatString("Ping", R.string.Ping, currentInfo.ping)));
                     colorKey = Theme.key_windowBackgroundWhiteRedText4;
                 } else if (currentInfo.ping != 0) {
-                    valueTextView.setText(String.format("%s, %s", getString(R.string.Available), LocaleController.formatString(R.string.Ping, currentInfo.ping)));
+                    valueTextView.setText(String.format("%s, %s", LocaleController.getString("Available", R.string.Available), LocaleController.formatString("Ping", R.string.Ping, currentInfo.ping)));
                     colorKey = Theme.key_windowBackgroundWhiteGreenText;
                 } else {
-                    valueTextView.setText(getString(R.string.Available));
+                    valueTextView.setText(LocaleController.getString("Available", R.string.Available));
                     colorKey = Theme.key_windowBackgroundWhiteGreenText;
                 }
             } else {
-                valueTextView.setText(getString(R.string.Unavailable));
+                valueTextView.setText(LocaleController.getString("Unavailable", R.string.Unavailable));
                 colorKey = Theme.key_windowBackgroundWhiteRedText4;
             }
             valueTextView.setTag(colorKey);
@@ -385,31 +384,11 @@ public class DatacenterActivity extends BaseNekoSettingsActivity implements Noti
         }
 
         @Override
-        protected void onDraw(@NonNull Canvas canvas) {
+        protected void onDraw(Canvas canvas) {
             if (needDivider) {
                 canvas.drawLine(LocaleController.isRTL ? 0 : AndroidUtilities.dp(20), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? AndroidUtilities.dp(20) : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
             }
         }
-    }
-
-    public static String getDCLocation(int dc) {
-        return switch (dc) {
-            case 1, 3 -> "Miami";
-            case 2, 4 -> "Amsterdam";
-            case 5 -> "Singapore";
-            default -> "Unknown";
-        };
-    }
-
-    public static String getDCName(int dc) {
-        return switch (dc) {
-            case 1 -> "Pluto";
-            case 2 -> "Venus";
-            case 3 -> "Aurora";
-            case 4 -> "Vesta";
-            case 5 -> "Flora";
-            default -> "Unknown";
-        };
     }
 
 }

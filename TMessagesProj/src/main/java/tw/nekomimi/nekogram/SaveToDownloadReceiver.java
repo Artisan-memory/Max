@@ -1,7 +1,5 @@
 package tw.nekomimi.nekogram;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.annotation.SuppressLint;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -68,7 +66,7 @@ public class SaveToDownloadReceiver extends BroadcastReceiver {
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setColor(NekoXConfig.getNotificationColor())
                 .setOngoing(true)
-                .addAction(R.drawable.ic_close_white, getString(R.string.Cancel), pendingIntent);
+                .addAction(R.drawable.ic_close_white, LocaleController.getString("Cancel", R.string.Cancel), pendingIntent);
         callbacks.put(notificationId, callback);
         builders.put(notificationId, builder);
         getNotificationManager().notify(NOTIFICATION_TAG, notificationId, builder.build());

@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories;
 
+import android.util.SparseArray;
 import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -7,6 +8,7 @@ import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.support.LongSparseLongArray;
 import org.telegram.tgnet.ConnectionsManager;
@@ -22,7 +24,7 @@ import java.util.ArrayList;
 
 public class UserListPoller {
 
-    private static UserListPoller[] istances = new UserListPoller[UserConfig.MAX_ACCOUNT_COUNT];
+    private static SparseArray<UserListPoller> istances = new SparseArray();
 
     final int currentAccount;
 
@@ -31,10 +33,10 @@ public class UserListPoller {
     }
 
     public static UserListPoller getInstance(int account) {
-        if (istances[account] == null) {
-            istances[account] = new UserListPoller(account);
+        if (istances.get(account) == null) {
+            istances.put(account, new UserListPoller(account));
         }
-        return istances[account];
+        return istances.get(account);
     }
 
     LongSparseLongArray userPollLastTime = new LongSparseLongArray();

@@ -66,14 +66,16 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.StoryViewer;
 import org.telegram.ui.bots.BotWebViewAttachedSheet;
+import org.telegram.ui.iv.RichCommand;
+import org.telegram.utils.glass.GlassEngine;
 
 import java.util.ArrayList;
 
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.helpers.CloudStorageHelper;
 import tw.nekomimi.nekogram.helpers.UserHelper;
-import tw.nekomimi.nekogram.helpers.MessageHelper;
-import tw.nekomimi.nekogram.utils.AndroidUtil;
+import tw.nekomimi.nekogram.utils.VibrateUtil;
+import tw.nekomimi.nekogram.ui.MessageHelper;
 import xyz.nextalone.nagram.NaConfig;
 
 public abstract class BaseFragment {
@@ -261,9 +263,11 @@ public abstract class BaseFragment {
         this.fragmentView = fragmentView;
     }
 
+    protected final GlassEngine glassEngine = new GlassEngine();
+
     public View performCreateView(Context context) {
         if (!BuildConfig.DEBUG) {
-            return createView(context);
+            return performCreateViewImpl(context);
         }
 
         final String className = getClass().getSimpleName();
@@ -271,10 +275,21 @@ public abstract class BaseFragment {
         final String sectionName = TextUtils.isEmpty(className) ? sectionNameBase : (sectionNameBase + className);
         Trace.beginSection(sectionName);
         try {
-            return createView(context);
+            return performCreateViewImpl(context);
         } finally {
             Trace.endSection();
         }
+    }
+
+    private View performCreateViewImpl(Context context) {
+        final View view = createView(context);
+        onViewCreated(view);
+        return view;
+    }
+
+    @CallSuper
+    protected void onViewCreated(View view) {
+        glassEngine.setRoot(view);
     }
 
     protected View createView(Context context) {
@@ -314,12 +329,6 @@ public abstract class BaseFragment {
     }
 
     public boolean isActionBarCrossfadeEnabled() {
-        if (NaConfig.INSTANCE.getBackAnimationStyle().Int() == ActionBarLayout.BACK_ANIMATION_SPRING) {
-            if (getLastStoryViewer() != null && getLastStoryViewer().attachedToParent()) {
-                return false;
-            }
-            return actionBar != null && !actionBar.isActionModeShowed();
-        }
         return actionBar != null;
     }
 
@@ -383,7 +392,7 @@ public abstract class BaseFragment {
         setParentLayout(fragment.parentLayout);
         fragmentView = createView(parentLayout.getView().getContext());
         if (NekoConfig.disableVibration.Bool()) {
-            AndroidUtil.disableHapticFeedback(fragmentView);
+            VibrateUtil.disableHapticFeedback(fragmentView);
         }
     }
 
@@ -516,7 +525,7 @@ public abstract class BaseFragment {
         }
 
         if (hasForceLightStatusBar() && !AndroidUtilities.isTablet() && getParentLayout().getLastFragment() == this && getParentActivity() != null && !finishing) {
-            AndroidUtilities.setLightStatusBar(getParentActivity(), ColorUtils.calculateLuminance(Theme.getColor(Theme.key_actionBarDefault)) > 0.7f);
+            AndroidUtilities.setLightStatusBar(getParentActivity(), Theme.getColor(Theme.key_actionBarDefault) == Color.WHITE);
         }
 
         if (sheetsStack != null) {
@@ -1464,7 +1473,7 @@ public abstract class BaseFragment {
     @Deprecated
     public boolean isSupportEdgeToEdge() {
         // warn: overridden method must return a constant
-        return false;
+        return NaConfig.INSTANCE.getForceEdgeToEdge().Bool();
     }
 
     public boolean drawEdgeNavigationBar() {
@@ -1498,7 +1507,7 @@ public abstract class BaseFragment {
     }
 
 
-    protected void dumpCanvas() {
+    public void dumpCanvas() {
         AndroidUtilities.dumpCanvas(fragmentView);
     }
 }

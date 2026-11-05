@@ -15,13 +15,14 @@ import android.graphics.Color
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
 import android.os.Environment
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.core.graphics.createBitmap
 import androidx.core.view.setPadding
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
@@ -35,8 +36,9 @@ import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
+import org.telegram.messenger.BuildVars
 import org.telegram.messenger.FileLog
-import org.telegram.messenger.LocaleController.getString
+import org.telegram.messenger.LocaleController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.messenger.SharedConfig
@@ -49,13 +51,22 @@ import java.io.File
 
 object ProxyUtil {
 
-    private var networkCallbackRegistered = false
+    @JvmStatic
+    fun isVPNEnabled(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return false
+        }
+        runCatching {
+            val connectivityManager = ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = connectivityManager.activeNetwork
+            val networkCapabilities = connectivityManager.getNetworkCapabilities(network)
+            return networkCapabilities!!.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        }
+        return false
+    }
 
     @JvmStatic
     fun registerNetworkCallback() {
-        if (networkCallbackRegistered) return
-        networkCallbackRegistered = true
-
         val connectivityManager = ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val networkCallback: ConnectivityManager.NetworkCallback =
             object : ConnectivityManager.NetworkCallback() {
@@ -74,17 +85,23 @@ object ProxyUtil {
                     }
                     if ((SharedConfig.isProxyEnabled() && vpn) || (!SharedConfig.isProxyEnabled() && !vpn)) {
                         SharedConfig.setProxyEnable(!vpn)
-                        AndroidUtilities.runOnUIThread {
+                        UIUtil.runOnUIThread(Runnable {
                             NotificationCenter.getGlobalInstance()
                                 .postNotificationName(NotificationCenter.proxySettingsChanged)
-                        }
+                        })
                     }
                 }
             }
 
         try {
-            connectivityManager.registerDefaultNetworkCallback(networkCallback)
-        } catch (_: Exception) {}
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                connectivityManager.registerDefaultNetworkCallback(networkCallback)
+            } else {
+                val request: NetworkRequest = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+                connectivityManager.registerNetworkCallback(request, networkCallback)
+            }
+        } catch (ignored: Exception) {}
     }
 
     @JvmStatic
@@ -132,19 +149,19 @@ object ProxyUtil {
 
                         builder.addItems(arrayOf(
 
-                                getString(R.string.SaveToGallery),
-                                getString(R.string.Cancel)
+                                LocaleController.getString(R.string.SaveToGallery),
+                                LocaleController.getString(R.string.Cancel)
 
                         ), intArrayOf(
 
-                                R.drawable.msg_gallery,
-                                R.drawable.msg_cancel
+                                R.drawable.baseline_image_24,
+                                R.drawable.baseline_cancel_24
 
                         )) { i, _, _ ->
 
                             if (i == 0) {
 
-                                if (ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                                if (Build.VERSION.SDK_INT >= 23 && (Build.VERSION.SDK_INT <= 28 || BuildVars.NO_SCOPED_STORAGE) && ctx.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
 
                                     getOwnerActivity(ctx).requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE), 4)
 
@@ -162,12 +179,12 @@ object ProxyUtil {
 
                                     saveTo.outputStream().use {
 
-                                        loadBitmapFromView(root).compress(Bitmap.CompressFormat.JPEG, 100, it)
+                                        loadBitmapFromView(root).compress(Bitmap.CompressFormat.JPEG, 100, it);
 
                                     }
 
                                     AndroidUtilities.addMediaToGallery(saveTo.path)
-                                    showToast(getString(R.string.PhotoSavedHint))
+                                    showToast(LocaleController.getString(R.string.PhotoSavedHint))
 
                                 }.onFailure {
                                     FileLog.e(it)
@@ -202,7 +219,7 @@ object ProxyUtil {
     }
 
     private fun loadBitmapFromView(v: View): Bitmap {
-        val b = createBitmap(v.width, v.height)
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         val c = Canvas(b)
         v.layout(v.left, v.top, v.right, v.bottom)
         v.draw(c)
@@ -216,8 +233,8 @@ object ProxyUtil {
             hints[EncodeHintType.ERROR_CORRECTION] = ErrorCorrectionLevel.M
             TelegramQRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints, null, null, icon)
         } catch (e: WriterException) {
-            FileLog.e(e)
-            createBitmap(size, size)
+            FileLog.e(e);
+            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         }
     }
 
@@ -236,7 +253,7 @@ object ProxyUtil {
                 qrReader.decode(BinaryBitmap(GlobalHistogramBinarizer(source)), mapOf(
                         DecodeHintType.TRY_HARDER to true
                 ))
-            } catch (_: NotFoundException) {
+            } catch (e: NotFoundException) {
                 qrReader.decode(BinaryBitmap(GlobalHistogramBinarizer(source.invert())), mapOf(
                         DecodeHintType.TRY_HARDER to true
                 ))
@@ -244,9 +261,9 @@ object ProxyUtil {
 
             showLinkAlert(ctx, result.text)
 
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
 
-            showToast(getString(R.string.NoQrFound))
+            showToast(LocaleController.getString(R.string.NoQrFound))
 
         }
 
@@ -270,19 +287,19 @@ object ProxyUtil {
         builder.addTitle(text)
 
         builder.addItems(arrayOf(
-                getString(R.string.Open),
-                getString(R.string.Copy),
-                getString(R.string.ShareQRCode)
+                LocaleController.getString(R.string.Open),
+                LocaleController.getString(R.string.Copy),
+                LocaleController.getString(R.string.ShareQRCode)
         ), intArrayOf(
-                R.drawable.web_browser,
-                R.drawable.msg_copy,
-                R.drawable.msg_qrcode
+                R.drawable.baseline_open_in_browser_24,
+                R.drawable.baseline_content_copy_24,
+                R.drawable.wallet_qr
         )) { which, _, _ ->
             when (which) {
                 0 -> Browser.openUrl(ctx, text)
                 1 -> {
                     AndroidUtilities.addToClipboard(text)
-                    showToast(getString(R.string.LinkCopied))
+                    showToast(LocaleController.getString(R.string.LinkCopied))
                 }
                 else -> showQrDialog(ctx, text)
             }
@@ -301,7 +318,7 @@ object ProxyUtil {
 
         var error = false
 
-        text?.trim()?.split('\n')?.map { it.split(" ") }?.forEach { it ->
+        text?.trim()?.split('\n')?.map { it.split(" ") }?.forEach {
 
             it.forEach { line ->
 
@@ -314,7 +331,7 @@ object ProxyUtil {
 
                         error = true
 
-                        showToast(getString(R.string.BrokenLink) + ": ${it.message ?: it.javaClass.simpleName}")
+                        showToast(LocaleController.getString(R.string.BrokenLink) + ": ${it.message ?: it.javaClass.simpleName}")
 
                     }
 
@@ -326,7 +343,7 @@ object ProxyUtil {
 
         runCatching {
 
-            if (proxies.isEmpty() && !error) {
+            if (proxies.isNullOrEmpty() && !error) {
 
                 String(Base64.decode(text, Base64.NO_PADDING)).trim().split('\n').map { it.split(" ") }.forEach { str ->
 
@@ -341,7 +358,7 @@ object ProxyUtil {
 
                                 error = true
 
-                                showToast(getString(R.string.BrokenLink) + ": ${it.message ?: it.javaClass.simpleName}")
+                                showToast(LocaleController.getString(R.string.BrokenLink) + ": ${it.message ?: it.javaClass.simpleName}")
 
                             }
 
@@ -355,15 +372,15 @@ object ProxyUtil {
 
         }
 
-        if (proxies.isEmpty()) {
+        if (proxies.isNullOrEmpty()) {
 
-            if (!error) showToast(getString(R.string.BrokenLink))
+            if (!error) showToast(LocaleController.getString(R.string.BrokenLink))
 
             return
 
         } else if (!error) {
 
-            AlertUtil.showSimpleAlert(ctx, getString(R.string.ImportedProxies) + "\n\n" + proxies.joinToString("\n") { it.address })
+            AlertUtil.showSimpleAlert(ctx, LocaleController.getString(R.string.ImportedProxies) + "\n\n" + proxies.joinToString("\n") { it.settings.address })
 
         }
 
@@ -373,7 +390,7 @@ object ProxyUtil {
 
         }
 
-        AndroidUtilities.runOnUIThread {
+        UIUtil.runOnUIThread {
 
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged)
 
@@ -388,7 +405,7 @@ object ProxyUtil {
             addr = addr.drop(1)
             addr = addr.dropLast(addr.count() - addr.lastIndexOf("]"))
         }
-        val regV6 = Regex("^([0-9A-Fa-f]{1,4})?(:[0-9A-Fa-f]{1,4})*::([0-9A-Fa-f]{1,4})?(:[0-9A-Fa-f]{1,4})*|([0-9A-Fa-f]{1,4})(:[0-9A-Fa-f]{1,4}){7}$")
+        val regV6 = Regex("^((?:[0-9A-Fa-f]{1,4}))?((?::[0-9A-Fa-f]{1,4}))*::((?:[0-9A-Fa-f]{1,4}))?((?::[0-9A-Fa-f]{1,4}))*|((?:[0-9A-Fa-f]{1,4}))((?::[0-9A-Fa-f]{1,4})){7}$")
         return regV6.matches(addr)
     }
 }

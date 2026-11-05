@@ -19,8 +19,8 @@ import org.telegram.tgnet.TLRPC;
 import java.util.ArrayList;
 
 public abstract class BaseRemoteHelper {
-    public static final long CHANNEL_METADATA_ID = 2477822904L;
-    public static final String CHANNEL_METADATA_NAME = "nagramx_remote_metadata";
+    public static final int CHANNEL_METADATA_ID = 1471208507;
+    public static final String CHANNEL_METADATA_NAME = "nagram_remote_metadata";
 
     protected static final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nekoremoteconfig", Activity.MODE_PRIVATE);
 
@@ -43,6 +43,22 @@ public abstract class BaseRemoteHelper {
     abstract protected void onError(String text, Delegate delegate);
 
     abstract protected String getTag();
+
+    protected JSONObject getJSON() {
+        var tag = getTag();
+        var json = preferences.getString(tag, "");
+        if (TextUtils.isEmpty(json)) {
+            load();
+            return null;
+        }
+        try {
+            return new JSONObject(json);
+        } catch (JSONException e) {
+            FileLog.e(e);
+            load();
+            return null;
+        }
+    }
 
     protected void onLoadSuccess(ArrayList<JSONObject> responses, Delegate delegate) {
         var tag = getTag();
@@ -101,9 +117,10 @@ public abstract class BaseRemoteHelper {
                 if (error1 != null) {
                     return;
                 }
-                if (!(response1 instanceof TLRPC.TL_contacts_resolvedPeer resolvedPeer)) {
+                if (!(response1 instanceof TLRPC.TL_contacts_resolvedPeer)) {
                     return;
                 }
+                TLRPC.TL_contacts_resolvedPeer resolvedPeer = (TLRPC.TL_contacts_resolvedPeer) response1;
                 getMessagesController().putUsers(resolvedPeer.users, false);
                 getMessagesController().putChats(resolvedPeer.chats, false);
                 getMessagesStorage().putUsersAndChats(resolvedPeer.users, resolvedPeer.chats, false, true);

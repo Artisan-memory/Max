@@ -99,7 +99,7 @@ public class StoriesUtilities {
 
     public static void drawAvatarWithStory(long dialogId, Canvas canvas, ImageReceiver avatarImage, AvatarStoryParams params) {
         StoriesController storiesController = MessagesController.getInstance(UserConfig.selectedAccount).getStoriesController();
-        boolean hasStories = !params.isDrawingMiniUserProfile && storiesController.hasStories(dialogId); // ShowUserAvatarsInChatList
+        boolean hasStories = storiesController.hasStories(dialogId);
         drawAvatarWithStory(dialogId, canvas, avatarImage, UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId() != dialogId && hasStories, params);
     }
 
@@ -161,17 +161,12 @@ public class StoriesUtilities {
             unreadState = state = getPredictiveUnreadState(storiesController, dialogId);
         }
 
-        // --- ShowUserAvatarsInChatList ---
-        if (params.isDrawingMiniUserProfile) {
-            unreadState = StoriesController.STATE_READ;
-            state = STATE_EMPTY;
-            animated = false;
-            // force disable stories circle when using mini user profile pictures
-        }
-        // --- ShowUserAvatarsInChatList ---
-
         if (params.forceState != 0) {
             unreadState = state = params.forceState;
+        }
+
+        if (NaConfig.INSTANCE.getDisableStories().Bool()) {
+            unreadState = state = STATE_EMPTY;
         }
 
         if (params.currentState != state) {
@@ -201,7 +196,7 @@ public class StoriesUtilities {
             params.inc = false;
         }
         params.showProgress = showProgress;
-        if (NaConfig.INSTANCE.getDisableStories().Bool() || params.currentState == STATE_EMPTY && params.progressToSate == 1f) {
+        if (params.currentState == STATE_EMPTY && params.progressToSate == 1f) {
             avatarImage.setImageCoords(params.originalAvatarRect);
             canvas.save();
             canvas.scale(scale, scale, params.originalAvatarRect.centerX(), params.originalAvatarRect.centerY());
@@ -1257,8 +1252,6 @@ public class StoriesUtilities {
 
         public Theme.ResourcesProvider resourcesProvider;
 
-        public boolean isDrawingMiniUserProfile = false;
-
         public AvatarStoryParams(boolean isStoryCell) {
             this(isStoryCell, null);
         }
@@ -1344,7 +1337,8 @@ public class StoriesUtilities {
                         }
                         AndroidUtilities.runOnUIThread(longPressRunnable = () -> {
                             try {
-                                if (!NekoConfig.disableVibration.Bool()) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                                if (!NekoConfig.disableVibration.Bool())
+                                view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                             } catch (Exception ignored) {}
                             if (buttonBounce != null) {
                                 buttonBounce.setPressed(false);

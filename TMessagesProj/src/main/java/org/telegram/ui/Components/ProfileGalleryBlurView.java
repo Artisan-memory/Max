@@ -152,7 +152,7 @@ public class ProfileGalleryBlurView extends View {
     }
 
     private void swap(int from, int to, int clear) {
-        if (NaConfig.INSTANCE.getDisableAvatarBlur().Bool()) {
+        if (NaConfig.INSTANCE.getDisableProfileAvatarBlur().Bool()) {
             return;
         }
         synchronized (lock) {
@@ -430,9 +430,10 @@ public class ProfileGalleryBlurView extends View {
     }
 
     public void draw(Canvas canvas, ProfileActivity.AvatarImageView avatarImageView, float width, float height, boolean translate, float fraction, float alpha) {
-        if (view == null || !view.isAttachedToWindow() || view.getVisibility() == GONE || NaConfig.INSTANCE.getDisableAvatarBlur().Bool()) {
+        if (view == null || !view.isAttachedToWindow() || view.getVisibility() == GONE || NaConfig.INSTANCE.getDisableProfileAvatarBlur().Bool()) {
             return;
         }
+
         if (usingRenderNode && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (canvas.isHardwareAccelerated()) {
                 if (avatarImageView == null && getVisibility() == View.VISIBLE && getAlpha() > 0f) {
@@ -586,7 +587,7 @@ public class ProfileGalleryBlurView extends View {
         blurNode.setAlpha(alpha.set(1f));
 
         canvas.save();
-        canvas.scale(scale, scale);
+        canvas.scale(width / blurNode.getWidth(), (float) (size + actionSize) / blurNode.getHeight());
         canvas.drawRenderNode(blurNode);
         canvas.restore();
 
@@ -679,6 +680,7 @@ public class ProfileGalleryBlurView extends View {
         actionsBlurNode.endRecording();
         actionsBlurNode.setAlpha(alpha.set(1f));
 
+        scale = width / actionsBlurNode.getWidth();
         if (actionsView != null) {
             if (avatarImageView != null) {
                 actionsView.drawingBlur(actionsBlurNode, avatarImageView, scale / openingScale, -size);

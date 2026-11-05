@@ -276,7 +276,7 @@ public class StickerEmptyView extends FrameLayout implements NotificationCenter.
 
     private void setSticker() {
         if (stickerType == STICKER_TYPE_NO_CONTACTS || stickerType == STICKER_TYPE_SEARCH) {
-            stickerView.setImageDrawable(new RLottieDrawable(R.raw.utyan_empty, "utyan_empty", dp(130), dp(130)));
+            stickerView.setImageDrawable(new RLottieDrawable(R.raw.utyan_empty, dp(130), dp(130)));
             return;
         }
 
@@ -285,6 +285,7 @@ public class StickerEmptyView extends FrameLayout implements NotificationCenter.
         TLRPC.TL_messages_stickerSet set = null;
         if (stickerType == STICKER_TYPE_DONE) {
             document = MediaDataController.getInstance(currentAccount).getEmojiAnimatedSticker("\uD83D\uDC4D");
+            imageFilter = "130_130";
         } else {
             set = MediaDataController.getInstance(currentAccount).getStickerSetByName(AndroidUtilities.STICKERS_PLACEHOLDER_PACK_NAME);
             if (set == null) {

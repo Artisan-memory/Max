@@ -84,7 +84,7 @@ class PipSourcePlaceholder {
 
         @Override
         public void draw(@NonNull Canvas canvas) {
-            if (bitmap == null || bitmap.isRecycled()) {
+            if (bitmap.isRecycled()) {
                 return;
             }
 

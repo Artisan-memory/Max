@@ -1,5 +1,7 @@
 package org.telegram.ui.Business;
 
+import android.util.SparseArray;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -12,20 +14,16 @@ import java.util.ArrayList;
 
 public class BusinessChatbotController {
 
-    private static volatile BusinessChatbotController[] Instance = new BusinessChatbotController[UserConfig.MAX_ACCOUNT_COUNT];
-    private static final Object[] lockObjects = new Object[UserConfig.MAX_ACCOUNT_COUNT];
-    static {
-        for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; i++) {
-            lockObjects[i] = new Object();
-        }
-    }
+    private static volatile SparseArray<BusinessChatbotController> Instance = new SparseArray<>();
+    private static final Object lockObject = new Object();
+
     public static BusinessChatbotController getInstance(int num) {
-        BusinessChatbotController localInstance = Instance[num];
+        BusinessChatbotController localInstance = Instance.get(num);
         if (localInstance == null) {
-            synchronized (lockObjects[num]) {
-                localInstance = Instance[num];
+            synchronized (lockObject) {
+                localInstance = Instance.get(num);
                 if (localInstance == null) {
-                    Instance[num] = localInstance = new BusinessChatbotController(num);
+                    Instance.put(num, localInstance = new BusinessChatbotController(num));
                 }
             }
         }

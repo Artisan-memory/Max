@@ -1,7 +1,9 @@
 package xyz.nextalone.nagram.helper
 
-import org.telegram.messenger.LocaleController.getString
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.MessageObject
 import org.telegram.messenger.R
+import xyz.nextalone.nagram.NaConfig
 
 object DoubleTap {
     @JvmField
@@ -25,55 +27,55 @@ object DoubleTap {
         7
     const val DOUBLE_TAP_ACTION_EDIT =
         8
-    const val DOUBLE_TAP_ACTION_TRANSLATE_LLM =
-        9
-    const val DOUBLE_TAP_ACTION_DELETE =
-        10
+
+    @JvmStatic
+    fun getAction(message: MessageObject?): Int {
+        if (message == null) return DOUBLE_TAP_ACTION_NONE
+        val outgoing = message.isOutOwner
+        val action = if (outgoing) {
+            NaConfig.doubleTapActionOutgoing.Int()
+        } else {
+            NaConfig.doubleTapActionIncoming.Int()
+        }
+        return if (!outgoing && action == DOUBLE_TAP_ACTION_EDIT) DOUBLE_TAP_ACTION_NONE else action
+    }
 
     init {
         doubleTapActionMap[DOUBLE_TAP_ACTION_NONE] =
-            getString(
+            LocaleController.getString(
                 R.string.Disable
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_SEND_REACTIONS] =
-            getString(
+            LocaleController.getString(
                 R.string.SendReactions
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_SHOW_REACTIONS] =
-            getString(
+            LocaleController.getString(
                 R.string.ShowReactions
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_TRANSLATE] =
-            getString(
+            LocaleController.getString(
                 R.string.TranslateMessage
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_REPLY] =
-            getString(
+            LocaleController.getString(
                 R.string.Reply
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_SAVE] =
-            getString(
+            LocaleController.getString(
                 R.string.AddToSavedMessages
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_REPEAT] =
-            getString(
+            LocaleController.getString(
                 R.string.Repeat
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_REPEAT_AS_COPY] =
-            getString(
+            LocaleController.getString(
                 R.string.RepeatAsCopy
             )
         doubleTapActionMap[DOUBLE_TAP_ACTION_EDIT] =
-            getString(
+            LocaleController.getString(
                 R.string.Edit
-            )
-        doubleTapActionMap[DOUBLE_TAP_ACTION_TRANSLATE_LLM] =
-            getString(
-                R.string.TranslateMessageLLM
-            )
-        doubleTapActionMap[DOUBLE_TAP_ACTION_DELETE] =
-            getString(
-                R.string.Delete
             )
     }
 }

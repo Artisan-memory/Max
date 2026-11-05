@@ -462,7 +462,8 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                             Bulletin.make(PrivacySettingsActivity.this, layout, duration).show();
 
                             try {
-                                if (!NekoConfig.disableVibration.Bool()) fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                                if (!NekoConfig.disableVibration.Bool())
+                                fragmentView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                             } catch (Exception ignored) {}
 
                             loadPasswordSettings();
@@ -490,26 +491,11 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                     presentFragment(new TwoStepVerificationSetupActivity(type, currentPassword));
                 }
             } else if (position == passkeysRow) {
-                if (Build.VERSION.SDK_INT < 28 || !BuildVars.SUPPORTS_PASSKEYS) return;
-                if (currentPassword == null || !currentPassword.has_password) {
-                    BulletinFactory.of(PrivacySettingsActivity.this).createSimpleBulletin(
-                            R.raw.chats_infotip,
-                            AndroidUtilities.replaceTags(getString(R.string.PaymentCardSavePaymentInformationInfoLine2).replace("*", "**")),
-                            getString(R.string.Enable),
-                            () -> {
-                                int type;
-                                if (TextUtils.isEmpty(currentPassword.email_unconfirmed_pattern)) {
-                                    type = TwoStepVerificationSetupActivity.TYPE_INTRO;
-                                } else {
-                                    type = TwoStepVerificationSetupActivity.TYPE_EMAIL_CONFIRM;
-                                }
-                                presentFragment(new TwoStepVerificationSetupActivity(type, currentPassword));
-                            }
-                    ).show();
-                    return;
+                if (currentPasskeys != null && currentPasskeys.size() > 0) {
+                    presentFragment(new PasskeysActivity(currentPasskeys));
+                } else {
+                    PasskeysActivity.showLearnSheet(context, currentAccount, resourceProvider, true);
                 }
-                if (currentPasskeys == null) return;
-                presentFragment(new PasskeysActivity(currentPasskeys));
             } else if (position == passcodeRow) {
                 presentFragment(PasscodeActivity.determineOpenFragment());
             } else if (position == secretWebpageRow) {
@@ -729,7 +715,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         passwordRow = rowCount++;
         autoDeleteMesages = rowCount++;
         passcodeRow = rowCount++;
-        if (getMessagesController().config.settingsDisplayPasskeys.get() && Build.VERSION.SDK_INT >= 28 && BuildVars.SUPPORTS_PASSKEYS) {
+        if (getMessagesController().config.settingsDisplayPasskeys.get()) {
             passkeysRow = rowCount++;
         }
         if (currentPassword != null ? currentPassword.login_email_pattern != null : SharedConfig.hasEmailLogin) {

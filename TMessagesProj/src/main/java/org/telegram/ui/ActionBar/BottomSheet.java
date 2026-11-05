@@ -49,6 +49,8 @@ import android.view.animation.Interpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -58,6 +60,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.view.NestedScrollingParent;
 import androidx.core.view.NestedScrollingParentHelper;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -71,6 +74,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.messenger.camera.CameraView;
 import org.telegram.messenger.utils.LeakDetector;
 import org.telegram.messenger.utils.WindowVisibilityManager;
+import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.AnimationProperties;
 import org.telegram.ui.Components.Bulletin;
@@ -82,13 +86,16 @@ import org.telegram.ui.LaunchActivity;
 
 import java.util.ArrayList;
 
+import kotlin.Unit;
+import tw.nekomimi.nekogram.ui.BottomBuilder;
+
 public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     private final static boolean AVOID_SYSTEM_CUTOUT_FULLSCREEN = false;
 
     protected int currentAccount = UserConfig.selectedAccount;
     protected ViewGroup containerView;
 
-    public ContainerView container;
+    public final ContainerView container;
     protected boolean keyboardVisible;
     private int lastKeyboardHeight;
     protected int keyboardHeight;
@@ -196,7 +203,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected int behindKeyboardColorKey = Theme.key_dialogBackground;
     protected int behindKeyboardColor;
 
-    private boolean canDismissWithSwipe = true;
+    private boolean canDismissWithSwipe = false;
     private boolean canDismissWithTouchOutside = true;
 
     private boolean allowCustomAnimation = true;
@@ -226,8 +233,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected int backgroundPaddingTop;
     protected int backgroundPaddingLeft;
 
-    private boolean applyTopPadding = true;
-    private boolean applyBottomPadding = true;
+    private boolean applyTopPadding = false;
+    private boolean applyBottomPadding = false;
 
     private ArrayList<BottomSheetCell> itemViews = new ArrayList<>();
 
@@ -1007,7 +1014,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     public interface BottomSheetDelegateInterface {
         void onOpenAnimationStart();
+
         void onOpenAnimationEnd();
+
         boolean canDismiss();
     }
 
@@ -1190,15 +1199,26 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     public BottomSheet(Context context, boolean needFocus, boolean edgeToEdge, Theme.ResourcesProvider resourcesProvider) {
+        this(context, needFocus, edgeToEdge ? EdgeToEdge.V1 : EdgeToEdge.NONE, resourcesProvider);
+    }
+
+    public BottomSheet(Context context, boolean needFocus, EdgeToEdge edgeToEdge, Theme.ResourcesProvider resourcesProvider) {
         super(context, R.style.TransparentDialog);
         this.resourcesProvider = resourcesProvider;
         if (BuildConfig.DEBUG) {
             LeakDetector.getInstance().add(this);
         }
 
+        if (edgeToEdge == EdgeToEdge.V2) {
+            AndroidUtilities.enableEdgeToEdge(getWindow());
+            drawNavigationBar = false;
+            doNotOverlayNavigationBar = false;
+            drawDoubleNavigationBar = false;
+        }
+
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            if (edgeToEdge) {
+            if (edgeToEdge != EdgeToEdge.NONE) {
                 focusableSoftInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING;
             }
         } else {
@@ -1258,7 +1278,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         container.setClipToPadding(false);
         container.setBackground(backDrawable);
         focusable = needFocus;
-        if (!edgeToEdge) {
+        if (edgeToEdge == EdgeToEdge.NONE) {
             container.setFitsSystemWindows(true);
             container.setOnApplyWindowInsetsListener((v, insets) -> {
                 processLegacyContainerInsets(insets);
@@ -1276,6 +1296,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
 
         backDrawable.setAlpha(0);
+
+        if (edgeToEdge == EdgeToEdge.V2) {
+            ViewCompat.setOnApplyWindowInsetsListener(container, this::onApplyWindowInsetsToRoot);
+        }
     }
 
     protected void processLegacyContainerInsets(WindowInsets insets) {
@@ -1405,7 +1429,13 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             };
             int height = 48;
             titleView.setText(title);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            titleView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+            titleView.setMinHeight(AndroidUtilities.dp(25));
+
             if (bigTitle) {
+                titleView.setSingleLine(true);
+                titleView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
                 titleView.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
                 titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
                 titleView.setTypeface(AndroidUtilities.bold());
@@ -1639,6 +1669,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     public void setTitle(CharSequence value, boolean big) {
         title = value;
         bigTitle = big;
+        setApplyTopPadding(true);
     }
 
     public void setApplyTopPadding(boolean value) {
@@ -1843,7 +1874,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
         BottomSheetCell cell = itemViews.get(item);
         cell.textView.setTextColor(color);
-        cell.imageView.setColorFilter(new PorterDuffColorFilter(icon, PorterDuff.Mode.MULTIPLY));
+        cell.imageView.setColorFilter(new PorterDuffColorFilter(icon, PorterDuff.Mode.SRC_IN));
     }
 
     public ArrayList<BottomSheetCell> getItemViews() {
@@ -2321,6 +2352,131 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
     }
 
+    public static class NekoXBuilder {
+        // do the same thing as BottomBuilder
+        private final BottomBuilder nekoxBuilder;
+
+        private HeaderCell title;
+
+        private final BottomSheet bottomSheet;
+        // in Telegram interface, BottomSheet only have one title
+
+        public NekoXBuilder(Context context) {
+            this(context, false);
+        }
+
+        public NekoXBuilder(Context context, int bgColor) {
+            this(context, false, bgColor);
+        }
+
+        public NekoXBuilder(Context context, boolean needFocus) {
+            this(context, needFocus, Theme.getColor(Theme.key_dialogBackground));
+        }
+        public NekoXBuilder(Context context, boolean needFocus, int bgColor) {
+            this.nekoxBuilder = new BottomBuilder(context, needFocus, bgColor);
+            this.bottomSheet = nekoxBuilder.getBuilder().bottomSheet;
+        }
+        public NekoXBuilder setItems(CharSequence[] items, final OnClickListener onClickListener) {
+            nekoxBuilder.addItems(items, null, (index, text, cell) -> {
+                onClickListener.onClick(null, index);
+                return Unit.INSTANCE;
+            });
+            return this;
+        }
+
+        public NekoXBuilder setItems(CharSequence[] items, int[] icons, final OnClickListener onClickListener) {
+            nekoxBuilder.addItems(items, icons, (index, text, cell) -> {
+                onClickListener.onClick(null, index);
+                return Unit.INSTANCE;
+            });
+            return this;
+        }
+
+        public NekoXBuilder setTitle(CharSequence title) {
+            return setTitle(title, false);
+        }
+
+        public NekoXBuilder setTitle(CharSequence title, boolean big) {
+            this.title = nekoxBuilder.addTitle(title, big);
+            return this;
+        }
+
+        public NekoXBuilder setTitleMultipleLines(boolean allowMultipleLines) {
+            if (this.title != null) {
+                var textView = this.title.getTextView();
+                if (allowMultipleLines) {
+                    textView.setSingleLine(false);
+                    textView.setMaxLines(5);
+                    textView.setEllipsize(TextUtils.TruncateAt.END);
+                } else {
+                    textView.setLines(1);
+                    textView.setSingleLine(true);
+                    textView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                }
+            }
+            return this;
+        }
+
+        public BottomSheet create() {
+            return nekoxBuilder.create();
+        }
+
+        public BottomSheet setDimBehind(boolean value) {
+            bottomSheet.dimBehind = value;
+            return bottomSheet;
+        }
+
+        public BottomSheet show() {
+            bottomSheet.show();
+            return bottomSheet;
+        }
+
+        public NekoXBuilder setTag(int tag) {
+            bottomSheet.tag = tag;
+            return this;
+        }
+
+        public NekoXBuilder setUseHardwareLayer(boolean value) {
+            bottomSheet.useHardwareLayer = value;
+            return this;
+        }
+
+        public NekoXBuilder setDelegate(BottomSheetDelegate delegate) {
+            bottomSheet.setDelegate(delegate);
+            return this;
+        }
+
+        public NekoXBuilder setApplyTopPadding(boolean value) {
+            bottomSheet.applyTopPadding = value;
+            return this;
+        }
+
+        public NekoXBuilder setApplyBottomPadding(boolean value) {
+            bottomSheet.applyBottomPadding = value;
+            return this;
+        }
+
+        public Runnable getDismissRunnable() {
+            return bottomSheet.dismissRunnable;
+        }
+
+        public BottomSheet setUseFullWidth(boolean value) {
+            bottomSheet.fullWidth = value;
+            return bottomSheet;
+        }
+
+        public BottomSheet setUseFullscreen(boolean value) {
+            bottomSheet.isFullscreen = value;
+            return bottomSheet;
+        }
+
+        public NekoXBuilder setOnPreDismissListener(OnDismissListener onDismissListener) {
+            nekoxBuilder.getBuilder().bottomSheet.setOnHideListener(onDismissListener);
+            return this;
+        }
+
+    }
+
     public int getLeftInset() {
         if (lastInsets != null) {
             float inset;
@@ -2497,5 +2653,16 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     @Override
     public BulletinFactory getBulletinFactory() {
         return BulletinFactory.of(topBulletinContainer, resourcesProvider);
+    }
+
+    public enum EdgeToEdge {
+        NONE,
+        V1,
+        V2
+    }
+
+    @NonNull
+    protected WindowInsetsCompat onApplyWindowInsetsToRoot(@NonNull View v, @NonNull WindowInsetsCompat insets) {
+        return insets;
     }
 }

@@ -1,115 +1,85 @@
 package xyz.nextalone.nagram.helper
 
-import androidx.core.content.edit
 import com.google.gson.Gson
-import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.TLRPC
-import tw.nekomimi.nekogram.NekoConfig
 import xyz.nextalone.nagram.NaConfig
 
-data class LocalQuoteColorData(
-    var colorId: Int?, var emojiId: Long?, var profileColorId: Int?, var profileEmojiId: Long?
+
+data class LocalQuoteColorData (
+        var colorId: Int?,
+        var emojiId: Long?,
+        var profileColorId: Int?,
+        var profileEmojiId: Long?
 )
 
-object LocalPeerColorHelper {
-    const val KEY_PREFIX = "useLocalQuoteColorData_"
 
-    private val dataMap = mutableMapOf<Long, LocalQuoteColorData?>()
-    private val loadedUsers = mutableSetOf<Long>()
+object LocalPeerColorHelper {
+    var loaded: Boolean = false
+    var data: LocalQuoteColorData? = null
 
     @JvmStatic
     fun getColorId(user: TLRPC.User): Int? {
-        if (!NekoConfig.localPremium.Bool()) return null
-        if (!isLocalUser(user.id)) return null
-        val data = getDataForUser(user.id) ?: return null
-        return data.colorId
+        if (!NaConfig.useLocalQuoteColor.Bool()) return null
+        init()
+        if (user.self && data != null) {
+            return data!!.colorId
+        }
+        return null
     }
 
     @JvmStatic
     fun getEmojiId(user: TLRPC.User?): Long? {
-        if (!NekoConfig.localPremium.Bool()) return null
-        if (user == null || !isLocalUser(user.id)) return null
-        val data = getDataForUser(user.id) ?: return null
-        return data.emojiId
+        if (!NaConfig.useLocalQuoteColor.Bool()) return null
+        init()
+        if (user != null && user.self && data != null) {
+            return data!!.emojiId
+        }
+        return null
     }
 
     @JvmStatic
     fun getProfileColorId(user: TLRPC.User): Int? {
-        if (!NekoConfig.localPremium.Bool()) return null
-        if (!isLocalUser(user.id)) return null
-        val data = getDataForUser(user.id) ?: return null
-        return data.profileColorId
+        if (!NaConfig.useLocalQuoteColor.Bool()) return null
+        init()
+        if (user.self && data != null) {
+            return data!!.profileColorId
+        }
+        return null
     }
 
     @JvmStatic
     fun getProfileEmojiId(user: TLRPC.User?): Long? {
-        if (!NekoConfig.localPremium.Bool()) return null
-        if (user == null || !isLocalUser(user.id)) return null
-        val data = getDataForUser(user.id) ?: return null
-        return data.profileEmojiId
-    }
-
-    private fun getDataForUser(userId: Long): LocalQuoteColorData? {
-        if (userId == 0L) return null
-        initForUser(userId)
-        return dataMap[userId]
-    }
-
-    private fun isLocalUser(userId: Long): Boolean {
-        for (i in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
-            if (UserConfig.getInstance(i).isClientActivated &&
-                UserConfig.getInstance(i).getClientUserId() == userId
-            ) {
-                return true
-            }
+        if (!NaConfig.useLocalQuoteColor.Bool()) return null
+        init()
+        if (user != null && user.self && data != null) {
+            return data!!.profileEmojiId
         }
-        return false
-    }
-
-    private fun getCurrentUserId(): Long {
-        return UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId()
+        return null
     }
 
     @JvmStatic
-    fun initForUser(userId: Long, force: Boolean = false) {
-        if (!force && loadedUsers.contains(userId)) return
-        loadedUsers.add(userId)
-
+    fun init(force: Boolean = false) {
+        if (loaded && !force) return
+        loaded = true
         try {
             val gson = Gson()
-            val userKey = KEY_PREFIX + userId
-
-            var jsonStr = NaConfig.getPreferences().getString(userKey, null)
-
-            if (jsonStr.isNullOrEmpty()) {
-                val legacyJson = NaConfig.useLocalQuoteColorData.String()
-                if (legacyJson.isNotEmpty()) {
-                    jsonStr = legacyJson
-                    NaConfig.getPreferences().edit { putString(userKey, jsonStr) }
-                }
-            }
-
-            dataMap[userId] = if (!jsonStr.isNullOrEmpty()) {
-                gson.fromJson(jsonStr, LocalQuoteColorData::class.java)
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            dataMap[userId] = null
-        }
+            data = gson.fromJson(NaConfig.useLocalQuoteColorData.String(), LocalQuoteColorData::class.java)
+        } catch (_: Exception) {}
     }
 
     @JvmStatic
     fun apply(colorId: Int, emojiId: Long, profileColorId: Int, profileEmojiId: Long) {
-        if (!NekoConfig.localPremium.Bool()) return
-
-        val userId = getCurrentUserId()
-        if (userId == 0L) return
-
-        val localData = LocalQuoteColorData(colorId, emojiId, profileColorId, profileEmojiId)
-        dataMap[userId] = localData
-
-        val userKey = KEY_PREFIX + userId
-        NaConfig.getPreferences().edit { putString(userKey, Gson().toJson(localData)) }
+        if (!NaConfig.useLocalQuoteColor.Bool()) return
+        var localData = data
+        if (localData == null) {
+            localData = LocalQuoteColorData(colorId, emojiId, profileColorId, profileEmojiId)
+        } else {
+            localData.colorId = colorId
+            localData.emojiId = emojiId
+            localData.profileColorId = profileColorId
+            localData.profileEmojiId = profileEmojiId
+        }
+        NaConfig.useLocalQuoteColorData.setConfigString(Gson().toJson(localData))
+        init(true)
     }
 }

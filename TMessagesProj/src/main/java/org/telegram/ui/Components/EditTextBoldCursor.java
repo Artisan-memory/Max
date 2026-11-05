@@ -9,6 +9,7 @@
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.ui.Cells.TextSelectionHelper.HYPEROS_AI;
 
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
@@ -74,6 +75,11 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.lsposed.hiddenapibypass.HiddenApiBypass;
+
+import xyz.nextalone.nagram.NaConfig;
+import xyz.nextalone.nagram.helper.SystemAiServiceHelper;
 
 public class EditTextBoldCursor extends EditTextEffects {
 
@@ -163,6 +169,60 @@ public class EditTextBoldCursor extends EditTextEffects {
 
     private List<TextWatcher> registeredTextWatchers = new ArrayList<>();
     private boolean isTextWatchersSuppressed = false;
+    private static Method canUndoMethod;
+    private static Method canRedoMethod;
+
+    static {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                canUndoMethod = HiddenApiBypass.getDeclaredMethod(TextView.class, "canUndo");
+                canRedoMethod = HiddenApiBypass.getDeclaredMethod(TextView.class, "canRedo");
+            } else {
+                canUndoMethod = TextView.class.getDeclaredMethod("canUndo");
+                canRedoMethod = TextView.class.getDeclaredMethod("canRedo");
+            }
+            canUndoMethod.setAccessible(true);
+            canRedoMethod.setAccessible(true);
+        } catch (Exception e) {
+            e.printStackTrace();
+            FileLog.e(e);
+            canUndoMethod = null;
+            canRedoMethod = null;
+        }
+    }
+
+    public final boolean canUndo() {
+        if (canUndoMethod == null) {
+            return false;
+        }
+        try {
+            return (boolean) canUndoMethod.invoke(this);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return false;
+    }
+
+    public final boolean canRedo() {
+        if (canRedoMethod == null) {
+            return false;
+        }
+        try {
+            return (boolean) canRedoMethod.invoke(this);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return false;
+    }
+
+    private void addUndoRedo(Menu menu) {
+        if (canUndo()) {
+            menu.add(R.id.menu_undoredo, android.R.id.undo, 2, LocaleController.getString("TextUndo", R.string.TextUndo));
+        }
+        if (canRedo()) {
+            menu.add(R.id.menu_undoredo, android.R.id.redo, 3, LocaleController.getString("TextRedo", R.string.TextRedo));
+        }
+    }
 
     public void setHintText2(CharSequence text, boolean animated) {
         if (hintAnimatedDrawable2 != null) {
@@ -865,6 +925,12 @@ public class EditTextBoldCursor extends EditTextEffects {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        beginInputAnimation(canvas);
+        drawWithCursor(canvas);
+        endInputAnimation(canvas);
+    }
+
+    private void drawWithCursor(Canvas canvas) {
         drawHint(canvas);
 
         if (ellipsizeByGradient) {
@@ -946,7 +1012,7 @@ public class EditTextBoldCursor extends EditTextEffects {
                     rect.top = rect.centerY() - cursorSize / 2;
                     rect.bottom = rect.top + cursorSize;
                     gradientDrawable.setBounds(rect);
-                    gradientDrawable.draw(canvas);
+                    drawCursor(canvas, gradientDrawable);
                     canvas.restore();
                 }
             } catch (Throwable exception) {
@@ -984,7 +1050,7 @@ public class EditTextBoldCursor extends EditTextEffects {
                     rect.top = rect.centerY() - cursorSize / 2;
                     rect.bottom = rect.top + cursorSize;
                     gradientDrawable.setBounds(rect);
-                    gradientDrawable.draw(canvas);
+                    drawCursor(canvas, gradientDrawable);
                     canvas.restore();
                     cursorDrawn = false;
                 } catch (Throwable exception) {
@@ -1063,6 +1129,10 @@ public class EditTextBoldCursor extends EditTextEffects {
             errorLayout.draw(canvas);
             canvas.restore();
         }*/
+    }
+
+    protected void drawCursor(Canvas canvas, GradientDrawable drawable) {
+        drawable.draw(canvas);
     }
 
     public void setWindowView(View view) {
@@ -1201,6 +1271,10 @@ public class EditTextBoldCursor extends EditTextEffects {
             };
             callback.onCreateActionMode(floatingActionMode, floatingActionMode.getMenu());
             extendActionMode(floatingActionMode, floatingActionMode.getMenu());
+            if (NaConfig.INSTANCE.getShowTextUndoRedo().Bool()) {
+                addUndoRedo(floatingActionMode.getMenu());
+            }
+            addHyperOsAi(floatingActionMode.getMenu());
             floatingActionMode.invalidate();
             getViewTreeObserver().addOnPreDrawListener(floatingToolbarPreDrawListener);
             invalidate();
@@ -1208,6 +1282,27 @@ public class EditTextBoldCursor extends EditTextEffects {
         } else {
             return super.startActionMode(callback);
         }
+    }
+
+    private void addHyperOsAi(Menu menu) {
+        if (!SystemAiServiceHelper.INSTANCE.isSystemAiAvailable(getContext())) {
+            return;
+        }
+        // Add AI menu item if it doesn't already exist
+        if (menu.findItem(HYPEROS_AI) == null) {
+            menu.add(Menu.NONE, HYPEROS_AI, HYPEROS_AI, "AI")
+                    .setAlphabeticShortcut('s')
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        }
+    }
+
+    @Override
+    public boolean onTextContextMenuItem(int id) {
+        if (id == HYPEROS_AI) {
+            SystemAiServiceHelper.INSTANCE.startSystemAiService(this);
+            return true;
+        }
+        return super.onTextContextMenuItem(id);
     }
 
     private boolean shouldShowQuoteButton() {

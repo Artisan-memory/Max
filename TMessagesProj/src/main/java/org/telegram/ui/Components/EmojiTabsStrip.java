@@ -49,6 +49,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import tw.nekomimi.nekogram.NekoConfig;
+import xyz.nextalone.nagram.NaConfig;
 
 public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
 
@@ -524,8 +525,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             return;
         }
         final boolean isPremium = UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || allowEmojisForNonPremium();
-        if (NekoConfig.disableTrending.Bool() && !isPremium) {
-            showSettingsTab();
+        if (NaConfig.INSTANCE.getDisableFeatuerdEmojis().Bool() && !isPremium) {
             return;
         }
         int childCount = contentView.getChildCount() - packsIndexStart - (settingsTab != null ? 1 : 0);
@@ -588,7 +588,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                     }
                 }
                 currentPackButton.id = newPack.forGroup ? (long) "forGroup".hashCode() : null;
-                currentPackButton.updateSelect(selected == packsIndexStart + i, false);
+                currentPackButton.updateSelect(selected == i, false);
                 if (currentType == SelectAnimatedEmojiDialog.TYPE_AVATAR_CONSTRUCTOR) {
                     currentPackButton.setLock(!isPremium && !free ? true : null, false);
                 } else if (currentType == SelectAnimatedEmojiDialog.TYPE_CHAT_REACTIONS || currentType == SelectAnimatedEmojiDialog.TYPE_SET_REPLY_ICON || currentType == SelectAnimatedEmojiDialog.TYPE_SET_REPLY_ICON_BOTTOM) {
@@ -605,7 +605,12 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                 }
             }
         }
-        showSettingsTab();
+        if (settingsTab != null) {
+            settingsTab.bringToFront();
+            if (settingsTab.getAlpha() < 1) {
+                settingsTab.animate().alpha(1f).setDuration(HwEmojis.isHwEnabledOrPreparing() ? 0 : 200).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
+            }
+        }
         for (int i = 0; i < attachedEmojiPacks.size(); i++) {
             attachedEmojiPacks.get(i).keepAttached = false;
             attachedEmojiPacks.get(i).updateAttachState();
@@ -613,42 +618,23 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
         updateClickListeners();
     }
 
-    private void showSettingsTab() {
-        if (settingsTab != null) {
-            settingsTab.bringToFront();
-            if (settingsTab.getAlpha() < 1) {
-                settingsTab.animate().alpha(1f).setDuration(HwEmojis.isHwEnabledOrPreparing() ? 0 : 200).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
-            }
-        }
-    }
-
-    private boolean isUnindexableTab(View view) {
-        return view == null || view.getVisibility() == View.GONE;
-    }
-
     public void updateClickListeners() {
-        int index = 0;
-        for (int i = 0; i < contentView.getChildCount(); ++i) {
+        for (int i = 0, j = 0; i < contentView.getChildCount(); ++i, ++j) {
             View child = contentView.getChildAt(i);
-            if (isUnindexableTab(child)) {
-                if (child != null) {
-                    child.setOnClickListener(null);
+            if (child instanceof EmojiTabsView) {
+                EmojiTabsView tabsView = (EmojiTabsView) child;
+                for (int a = 0; a < tabsView.contentView.getChildCount(); ++a, ++j) {
+                    final int index = j;
+                    tabsView.contentView.getChildAt(a).setOnClickListener(e -> {
+                        onTabClick(index);
+                    });
                 }
-                continue;
-            }
-            if (child instanceof EmojiTabsView tabsView) {
-                for (int a = 0; a < tabsView.contentView.getChildCount(); ++a) {
-                    View tab = tabsView.contentView.getChildAt(a);
-                    if (isUnindexableTab(tab)) {
-                        tab.setOnClickListener(null);
-                        continue;
-                    }
-                    final int tabIndex = index++;
-                    tab.setOnClickListener(e -> onTabClick(tabIndex));
-                }
-            } else {
-                final int tabIndex = index++;
-                child.setOnClickListener(e -> onTabClick(tabIndex));
+                --j;
+            } else if (child != null) {
+                final int index = j;
+                child.setOnClickListener(e -> {
+                    onTabClick(index);
+                });
             }
         }
         if (settingsTab != null) {
@@ -696,39 +682,23 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
         }
         selectedFullIndex = index;
         final int wasSelected = selected;
-        int tabIndex = 0;
-        for (int i = 0; i < contentView.getChildCount(); ++i) {
+        for (int i = 0, j = 0; i < contentView.getChildCount(); ++i, ++j) {
             View child = contentView.getChildAt(i);
-            if (isUnindexableTab(child)) {
-                continue;
-            }
-            final int from = tabIndex;
-            if (child instanceof EmojiTabsView tabs) {
-                for (int a = 0; a < tabs.contentView.getChildCount(); ++a) {
+            int from = j;
+            if (child instanceof EmojiTabsView) {
+                EmojiTabsView tabs = (EmojiTabsView) child;
+                for (int a = 0; a < tabs.contentView.getChildCount(); ++a, ++j) {
                     View child2 = tabs.contentView.getChildAt(a);
-                    if (isUnindexableTab(child2)) {
-                        continue;
+                    if (child2 instanceof EmojiTabButton) {
+                        ((EmojiTabButton) child2).updateSelect(index == j, animated);
                     }
-                    if (child2 instanceof EmojiTabButton emojiTabButton) {
-                        emojiTabButton.updateSelect(index == tabIndex, animated);
-                    }
-                    tabIndex++;
                 }
-                final int to = tabIndex - 1;
-                if (index >= from && index <= to) {
-                    selected = i;
-                }
-            } else if (child instanceof EmojiTabButton emojiTabButton) {
-                emojiTabButton.updateSelect(index == tabIndex, animated);
-                if (index == tabIndex) {
-                    selected = i;
-                }
-                tabIndex++;
-            } else {
-                if (index == tabIndex) {
-                    selected = i;
-                }
-                tabIndex++;
+                --j;
+            } else if (child instanceof EmojiTabButton) {
+                ((EmojiTabButton) child).updateSelect(index == j, animated);
+            }
+            if (index >= from && index <= j) {
+                selected = i;
             }
         }
         if (wasSelected != selected) {
@@ -886,7 +856,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                lottieDrawable = new RLottieDrawable(lottieId, "" + lottieId, AndroidUtilities.dp(24), AndroidUtilities.dp(24), false, null);
+                lottieDrawable = new RLottieDrawable(lottieId, AndroidUtilities.dp(24), AndroidUtilities.dp(24), false, null);
                 lottieDrawable.setBounds(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(27), AndroidUtilities.dp(27));
                 lottieDrawable.setMasterParent(this);
                 lottieDrawable.setAllowDecodeSingleFrame(true);

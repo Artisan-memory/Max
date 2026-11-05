@@ -9,13 +9,13 @@ import android.util.Base64;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.LaunchActivity;
 
 import java.nio.charset.StandardCharsets;
 
-@SuppressWarnings("BooleanMethodIsAlwaysInverted")
 public class PasscodeHelper {
     private static final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("nekopasscode", Context.MODE_PRIVATE);
 
@@ -24,7 +24,7 @@ public class PasscodeHelper {
             String passcodeHash = preferences.getString("passcodeHash" + Integer.MAX_VALUE, "");
             String passcodeSaltString = preferences.getString("passcodeSalt" + Integer.MAX_VALUE, "");
             if (checkPasscodeHash(passcode, passcodeHash, passcodeSaltString)) {
-                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                for (int a : SharedConfig.activeAccounts) {
                     if (UserConfig.getInstance(a).isClientActivated() && isAccountAllowPanic(a)) {
                         MessagesController.getInstance(a).performLogout(1);
                     }
@@ -32,12 +32,13 @@ public class PasscodeHelper {
                 return false;
             }
         }
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+        for (int a : SharedConfig.activeAccounts) {
             if (UserConfig.getInstance(a).isClientActivated() && hasPasscodeForAccount(a)) {
                 String passcodeHash = preferences.getString("passcodeHash" + a, "");
                 String passcodeSaltString = preferences.getString("passcodeSalt" + a, "");
                 if (checkPasscodeHash(passcode, passcodeHash, passcodeSaltString)) {
-                    if (activity instanceof LaunchActivity launchActivity) {
+                    if (activity instanceof LaunchActivity) {
+                        LaunchActivity launchActivity = (LaunchActivity) activity;
                         launchActivity.switchToAccount(a, true);
                         return true;
                     }
@@ -145,7 +146,7 @@ public class PasscodeHelper {
     }
 
     public static boolean isEnabled() {
-        return !preferences.getAll().isEmpty();
+        return preferences.getAll().size() != 0;
     }
 
     public static void clearAll() {

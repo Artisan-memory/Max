@@ -24,6 +24,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.DynamicDrawableSpan;
 import android.text.style.ImageSpan;
+import android.util.Log;
 import android.util.SparseIntArray;
 import android.view.View;
 import android.view.ViewGroup;
@@ -47,6 +48,7 @@ import java.util.Objects;
 
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.helpers.remote.EmojiHelper;
+import xyz.nextalone.nagram.NaConfig;
 
 public class Emoji {
 
@@ -138,6 +140,8 @@ public class Emoji {
         }
     }
 
+    private static int memoryUsage;
+
     private static void loadEmoji(final byte page, final short page2) {
         if (emojiBmp[page][page2] == null) {
             if (loadingEmoji[page][page2]) {
@@ -159,42 +163,10 @@ public class Emoji {
                             emojiSize
                     );
                 } else {
-                    bitmap = loadBitmap("emoji/" + String.format(Locale.US, "%d_%d.png", page, page2));
+                    bitmap = null;
                     try {
-                        if (emojiAlphaMasks == null) {
-                            emojiAlphaMasks = loadEmojiAlphaMasks();
-                        }
-
-                        int maskIndex = -1;
-                        if (emojiAlphaMasks != null) {
-                            maskIndex = emojiAlphaMasks.get(page * 4096 + page2, -1);
-                        }
-
-                        if (bitmap != null && maskIndex != -1) {
-                            final Bitmap alphaBitmap = loadBitmap("emoji/masks/" + String.format(Locale.US, "%d.png", maskIndex));
-                            if (alphaBitmap != null) {
-                                final int w = bitmap.getWidth();
-                                final int h = bitmap.getHeight();
-
-                                final int[] rgbPixels = new int[w * h];
-                                final int[] alphaPixels = new int[w * h];
-
-                                bitmap.getPixels(rgbPixels, 0, w, 0, 0, w, h);
-                                alphaBitmap.getPixels(alphaPixels, 0, w, 0, 0, w, h);
-                                alphaBitmap.recycle();
-
-                                for (int i = 0; i < rgbPixels.length; i++) {
-                                    int c = rgbPixels[i];
-                                    c = (c & 0x00FFFFFF) | ((alphaPixels[i] & 0xFF) << 24);
-
-                                    rgbPixels[i] = c;
-                                }
-
-                                bitmap.recycle();
-                                bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                                bitmap.setPixels(rgbPixels, 0, w, 0, 0, w, h);
-                            }
-                        }
+                        final EmojiPack emojiPack = EmojiPack.getInstance();
+                        bitmap = emojiPack.getEmoji(page, page2);
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
@@ -207,44 +179,6 @@ public class Emoji {
                 loadingEmoji[page][page2] = false;
             });
         }
-    }
-
-    private static SparseIntArray emojiAlphaMasks;
-
-    private static SparseIntArray loadEmojiAlphaMasks() {
-        try (InputStream is = ApplicationLoader.applicationContext.getAssets().open("emoji/metadata.bin")) {
-            ArrayList<byte[]> chunks = new ArrayList<>();
-            int total = 0;
-            byte[] buf = new byte[8192];
-            int read;
-            while ((read = is.read(buf)) != -1) {
-                byte[] copy = new byte[read];
-                System.arraycopy(buf, 0, copy, 0, read);
-                chunks.add(copy);
-                total += read;
-            }
-
-            byte[] all = new byte[total];
-            int pos = 0;
-            for (byte[] c : chunks) {
-                System.arraycopy(c, 0, all, pos, c.length);
-                pos += c.length;
-            }
-
-            ByteBuffer bb = ByteBuffer.wrap(all).order(ByteOrder.LITTLE_ENDIAN);
-            int pairs = total / 4;
-
-            SparseIntArray map = new SparseIntArray(pairs);
-            for (int i = 0; i < pairs; i++) {
-                int emojiIndex = bb.getShort() & 0xFFFF;
-                int maskId     = bb.getShort() & 0xFFFF;
-                map.put(emojiIndex, maskId);
-            }
-            return map;
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-        return null;
     }
 
     public static Bitmap loadBitmap(String path) {
@@ -714,10 +648,9 @@ public class Emoji {
         } else {
             s = Spannable.Factory.getInstance().newSpannable(cs);
         }
-        boolean replacedAppleLogo = EmojiHelper.replaceAppleLogo(s, fontMetrics);
         ArrayList<EmojiSpanRange> emojis = parseEmojis(s, emojiOnly);
         if (emojis.isEmpty()) {
-            return replacedAppleLogo ? s : cs;
+            return cs;
         }
 
         AnimatedEmojiSpan[] animatedEmojiSpans = s.getSpans(0, s.length(), AnimatedEmojiSpan.class);
@@ -764,8 +697,10 @@ public class Emoji {
             } catch (Exception e) {
                 FileLog.e(e);
             }
-            if ((Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29)/* && !BuildVars.DEBUG_PRIVATE_VERSION*/ && (i + 1) >= limitCount) {
-                break;
+            if (!NaConfig.INSTANCE.getDisableEmojiDrawLimit().Bool()) {
+                if ((Build.VERSION.SDK_INT < 23 || Build.VERSION.SDK_INT >= 29)/* && !BuildVars.DEBUG_PRIVATE_VERSION*/ && (i + 1) >= limitCount) {
+                    break;
+                }
             }
         }
         return s;
@@ -780,12 +715,14 @@ public class Emoji {
     }
 
     public static CharSequence replaceWithRestrictedEmoji(CharSequence cs, Paint.FontMetricsInt fontMetrics, int cacheType, Runnable update) {
-        if (cs == null || cs.length() == 0) {
+        if (NekoConfig.useSystemEmoji.Bool() || cs == null || cs.length() == 0) {
             return cs;
         }
-        if (NekoConfig.useSystemEmoji.Bool() && !EmojiHelper.containsAppleLogo(cs)) {
-            return cs;
-        }
+
+        final int currentAccount = UserConfig.selectedAccount;
+        TLRPC.InputStickerSet inputStickerSet = new TLRPC.TL_inputStickerSetShortName();
+        inputStickerSet.short_name = "RestrictedEmoji";
+        TLRPC.TL_messages_stickerSet set = MediaDataController.getInstance(currentAccount).getStickerSet(inputStickerSet, 0, false, true, update == null ? null : s -> update.run());
 
         Spannable s;
         if (cs instanceof Spannable) {
@@ -793,17 +730,9 @@ public class Emoji {
         } else {
             s = Spannable.Factory.getInstance().newSpannable(cs.toString());
         }
-        boolean replacedAppleLogo = EmojiHelper.replaceAppleLogo(s, fontMetrics);
-        if (NekoConfig.useSystemEmoji.Bool()) {
-            return replacedAppleLogo ? s : cs;
-        }
-        final int currentAccount = UserConfig.selectedAccount;
-        TLRPC.InputStickerSet inputStickerSet = new TLRPC.TL_inputStickerSetShortName();
-        inputStickerSet.short_name = "RestrictedEmoji";
-        TLRPC.TL_messages_stickerSet set = MediaDataController.getInstance(currentAccount).getStickerSet(inputStickerSet, 0, false, true, update == null ? null : s1 -> update.run());
         ArrayList<EmojiSpanRange> emojis = parseEmojis(s, null);
         if (emojis.isEmpty()) {
-            return replacedAppleLogo ? s : cs;
+            return cs;
         }
 
         AnimatedEmojiSpan[] animatedEmojiSpans = s.getSpans(0, s.length(), AnimatedEmojiSpan.class);

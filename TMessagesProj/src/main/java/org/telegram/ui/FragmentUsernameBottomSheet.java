@@ -41,6 +41,8 @@ import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
+import tw.nekomimi.nekogram.utils.AlertUtil;
+
 public class FragmentUsernameBottomSheet {
 
     public static final int TYPE_USERNAME = 0;
@@ -119,6 +121,7 @@ public class FragmentUsernameBottomSheet {
 
         final SpannableString tonIcon = new SpannableString("TON");
         ColoredImageSpan span = new ColoredImageSpan(R.drawable.mini_gram_16);
+        span.recolorDrawable = false;
         span.setWidth(dp(13));
         tonIcon.setSpan(span, 0, tonIcon.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         CharSequence messageSpanned = AndroidUtilities.replaceCharSequence("TON", AndroidUtilities.replaceTags(message), tonIcon);
@@ -179,9 +182,7 @@ public class FragmentUsernameBottomSheet {
                 ButtonWithCounterView button3 = new ButtonWithCounterView(context, false, resourcesProvider);
                 button3.setText(getString(R.string.Copy), false);
                 button3.setOnClickListener(v -> {
-                    if (AndroidUtilities.addToClipboard("@" + name)) {
-                        BulletinFactory.of(sheet.getContainer(), resourcesProvider).createCopyBulletin(getString(R.string.UsernameCopied)).show();
-                    }
+                    AlertUtil.copyAndAlert("@" + name);
                     sheet.dismiss();
                 });
                 layout.addView(button3, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 6, 6, 6, 0));

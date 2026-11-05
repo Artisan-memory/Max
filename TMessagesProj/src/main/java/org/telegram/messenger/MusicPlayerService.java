@@ -37,7 +37,7 @@ import android.widget.RemoteViews;
 
 import androidx.core.app.NotificationCompat;
 
-import com.google.android.exoplayer2.C;
+import androidx.media3.common.C;
 
 import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.tgnet.TLObject;
@@ -48,6 +48,8 @@ import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.LaunchActivity;
 
 import java.io.File;
+
+import xyz.nextalone.nagram.helper.LyricsHelper;
 
 public class MusicPlayerService extends Service implements NotificationCenter.NotificationCenterDelegate {
 
@@ -94,7 +96,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
     @Override
     public void onCreate() {
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+        for (int a : SharedConfig.activeAccounts) {
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.messagePlayingDidSeek);
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
             NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.httpFileDidLoad);
@@ -382,6 +384,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
         Notification notification;
         Bitmap albumArt = null;
         Bitmap fullAlbumArt = null;
+        String lyrics = null;
         long duration = (long) (messageObject.getDuration() * 1000);
         if (messageObject.isMusic()) {
             String artworkUrl = messageObject.getArtworkUrl(true);
@@ -389,6 +392,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
 
             albumArt = audioInfo != null ? audioInfo.getSmallCover() : null;
             fullAlbumArt = audioInfo != null ? audioInfo.getCover() : null;
+            lyrics = audioInfo != null ? audioInfo.getLyrics() : null;
 
             loadingFilePath = null;
             imageReceiver.setImageBitmap((BitmapDrawable) null);
@@ -402,6 +406,10 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             } else {
                 loadingFilePath = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(messageObject.getDocument()).getAbsolutePath();
             }
+            if (!TextUtils.isEmpty(lyrics)) {
+                lyrics = lyrics.replace("\\n", "\n");
+            }
+            lyrics = !TextUtils.isEmpty(lyrics) ? lyrics : LyricsHelper.getLyrics(artworkUrl);
         } else if (messageObject.isVoice() || messageObject.isRoundVideo()) {
             long senderId = messageObject.getSenderId();
             if (messageObject.isFromUser()) {
@@ -539,6 +547,9 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, audioInfo != null && messageObject.isMusic() ? audioInfo.getAlbum() : null);
             if (fullAlbumArt != null && !fullAlbumArt.isRecycled()) {
                 meta.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, fullAlbumArt);
+            }
+            if (!TextUtils.isEmpty(lyrics)) {
+                meta.putString(LyricsHelper.OPLUS_LYRIC_INFO_KEY, LyricsHelper.getLyricsInfo(contentTitle, contentText, lyrics));
             }
 
             mediaSession.setMetadata(meta.build());
@@ -833,7 +844,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                     .setState(PlaybackStateCompat.STATE_STOPPED, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 0)
                     .build());
         }
-        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+        for (int a : SharedConfig.activeAccounts) {
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingDidSeek);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.httpFileDidLoad);
@@ -876,5 +887,4 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             }
         }
     }
-
 }

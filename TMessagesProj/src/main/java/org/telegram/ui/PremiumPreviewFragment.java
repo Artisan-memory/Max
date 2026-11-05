@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.LocaleController.getCurrencyExpDivider;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.animation.Animator;
@@ -534,16 +535,16 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         strokePaint.setShader(strokeShader);
         strokePaint.setStyle(Paint.Style.STROKE);
         shader = new LinearGradient(
-            0, 0, 0, 100,
-            new int[]{
-                Theme.getColor(Theme.key_premiumGradient4),
-                Theme.getColor(Theme.key_premiumGradient3),
-                Theme.getColor(Theme.key_premiumGradient2),
-                Theme.getColor(Theme.key_premiumGradient1),
-                Theme.getColor(Theme.key_premiumGradient0)
-            },
-            new float[]{0f, 0.32f, 0.5f, 0.7f, 1f},
-            Shader.TileMode.CLAMP
+                0, 0, 0, 100,
+                new int[]{
+                        Theme.getColor(Theme.key_premiumGradient4),
+                        Theme.getColor(Theme.key_premiumGradient3),
+                        Theme.getColor(Theme.key_premiumGradient2),
+                        Theme.getColor(Theme.key_premiumGradient1),
+                        Theme.getColor(Theme.key_premiumGradient0)
+                },
+                new float[]{0f, 0.32f, 0.5f, 0.7f, 1f},
+                Shader.TileMode.CLAMP
         );
         shader.setLocalMatrix(matrix);
         gradientPaint.setShader(shader);
@@ -928,14 +929,14 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         updateButtonText(false);
         buttonContainer = new FrameLayout(context);
 
-        buttonContainerInternal.setPadding(dp(12), dp(12), dp(12), dp(12));
+        buttonContainerInternal.setPadding(dp(8), dp(8), dp(8), dp(8));
         buttonContainerInternal.addView(premiumButtonView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         buttonContainerInternal.setBackground(iBlur3Factory.create(buttonContainerInternal)
             .setColorProvider(BlurredBackgroundProviderImpl.premiumButton(resourceProvider))
             .setRadius(dp(28))
-            .setPadding(dp(8)));
+            .setPadding(dp(5)));
         ScaleStateListAnimator.apply(buttonContainerInternal, 0.02f, 1.5f);
-        buttonContainer.addView(buttonContainerInternal, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48 + 12 + 12, Gravity.BOTTOM, 4, 0, 4, 0));
+        buttonContainer.addView(buttonContainerInternal, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48 + 8 + 8, Gravity.BOTTOM, 4, 0, 4, 0));
 
         BlurredBackgroundWithFadeDrawable fade = new BlurredBackgroundWithFadeDrawable(iBlur3Factory.create(buttonContainer));
         fade.setFadeHeight(dp(40), false);
@@ -1084,6 +1085,16 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
         spannableStringBuilder.setSpan(span, spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 0);
         return spannableStringBuilder;
     }
+    public static CharSequence applyNewSpanTimed(CharSequence str, int since) {
+        if (ConnectionsManager.getInstance(UserConfig.selectedAccount).getCurrentTime() - since > 4 * 7 * 24 * 60 * 60)
+            return str;
+        SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(str);
+        spannableStringBuilder.append("  d");
+        FilterCreateActivity.NewSpan span = new FilterCreateActivity.NewSpan(false, -1);
+        span.setColor(Theme.getColor(Theme.key_premiumGradient1));
+        spannableStringBuilder.setSpan(span, spannableStringBuilder.length() - 1, spannableStringBuilder.length(), 0);
+        return spannableStringBuilder;
+    }
 
     private void updateBackgroundImage() {
         if (contentView.getMeasuredWidth() == 0 || contentView.getMeasuredHeight() == 0 || backgroundView == null || backgroundView.imageView == null) {
@@ -1161,9 +1172,9 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     final MessagesController messagesController = MessagesController.getInstance(account);
                     if (!TextUtils.isEmpty(messagesController.premiumBotUsername)) {
                         launchActivity.setNavigateToPremiumBot(true);
-                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + messagesController.premiumBotUsername + "?start=" + source)).putExtra("internal", true), (Browser.Progress) null);
+                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/" + messagesController.premiumBotUsername + "?start=" + source)), (Browser.Progress) null);
                     } else if (!TextUtils.isEmpty(messagesController.premiumInvoiceSlug)) {
-                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$" + messagesController.premiumInvoiceSlug)).putExtra("internal", true), (Browser.Progress) null);
+                        launchActivity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$" + messagesController.premiumInvoiceSlug)), (Browser.Progress) null);
                     }
                 } else {
                     final Uri uri = Uri.parse(selectedTier.subscriptionOption.bot_url);
@@ -1223,7 +1234,8 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                     }
                     if (fragment != null && fragment.getParentActivity() instanceof LaunchActivity) {
                         try {
-                            if (!NekoConfig.disableVibration.Bool()) fragment.getFragmentView().performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                            if (!NekoConfig.disableVibration.Bool())
+                            fragment.getFragmentView().performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                         } catch (Exception ignored) {}
                         ((LaunchActivity) fragment.getParentActivity()).getFireworksOverlay().start();
                     }
@@ -1503,14 +1515,14 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
 
     private class Adapter extends RecyclerListView.SelectionAdapter {
         private final static int TYPE_PADDING = 0,
-            TYPE_FEATURE = 1,
-            TYPE_SHADOW_SECTION = 2,
-            TYPE_BUTTON = 3,
-            TYPE_HELP_US = 4,
-            TYPE_SHADOW = 5,
-            TYPE_BOTTOM_PADDING = 6,
-            TYPE_HEADER = 7,
-            TYPE_CHECK = 8;
+                TYPE_FEATURE = 1,
+                TYPE_SHADOW_SECTION = 2,
+                TYPE_BUTTON = 3,
+                TYPE_HELP_US = 4,
+                TYPE_SHADOW = 5,
+                TYPE_BOTTOM_PADDING = 6,
+                TYPE_HEADER = 7,
+                TYPE_CHECK = 8;
 
         @NonNull
         @Override
@@ -2000,7 +2012,7 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
             } else if (!BuildVars.useInvoiceBilling() && currentSubscriptionTier != null && !Objects.equals(BillingController.getInstance().getLastPremiumTransaction(),
                     currentSubscriptionTier.subscriptionOption != null ? currentSubscriptionTier.subscriptionOption.transaction != null ?
                             currentSubscriptionTier.subscriptionOption.transaction.replaceAll(TRANSACTION_PATTERN, "$1") : null : null) ||
-                                currentSubscriptionTier != null && currentSubscriptionTier.getMonths() == 12) {
+                    currentSubscriptionTier != null && currentSubscriptionTier.getMonths() == 12) {
                 subscriptionTiers.clear();
                 currentSubscriptionTier = null;
             }

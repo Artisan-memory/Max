@@ -10,12 +10,14 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatString;
-import static org.telegram.messenger.LocaleController.getString;
 
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.DialogInterface;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
@@ -30,6 +32,7 @@ import android.os.StatFs;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.text.style.RelativeSizeSpan;
 import android.util.LongSparseArray;
@@ -49,7 +52,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.widget.NestedScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
@@ -68,10 +74,17 @@ import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.CacheByChatsController;
 import org.telegram.messenger.Emoji;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.FileLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.BotWebViewVibrationEffect;
+import org.telegram.messenger.CacheByChatsController;
+import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.FilePathDatabase;
-import org.telegram.messenger.FilesMigrationService;
+import org.telegram.messenger.FilePathDatabase;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
@@ -82,6 +95,9 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.NativeByteBuffer;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarMenu;
@@ -96,6 +112,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckBoxCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
@@ -103,9 +120,10 @@ import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnimatedFloat;
 import org.telegram.ui.Components.BackupImageView;
-import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CacheChart;
 import org.telegram.ui.Components.CheckBox2;
+import org.telegram.ui.Components.AlertsCreator;
+import org.telegram.ui.Components.AnimatedFloat;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.Bulletin;
@@ -135,9 +153,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Objects;
 
-import tw.nekomimi.nekogram.helpers.LocalNameHelper;
+import kotlin.Unit;
 import tw.nekomimi.nekogram.helpers.remote.EmojiHelper;
-import xyz.nextalone.nagram.helper.BookmarksHelper;
+import tw.nekomimi.nekogram.ui.BottomBuilder;
+import tw.nekomimi.nekogram.utils.EnvUtil;
+import tw.nekomimi.nekogram.utils.FileUtil;
+import tw.nekomimi.nekogram.utils.UIUtil;
 
 public class CacheControlActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
@@ -185,6 +206,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
     private long totalSize = -1;
     private long totalDeviceSize = -1;
     private long totalDeviceFreeSize = -1;
+
     private long migrateOldFolderRow = -1;
     private boolean calculating = true;
     private boolean collapsed = true;
@@ -222,8 +244,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
     private static final int other_id = 2;
     private static final int clear_database_id = 3;
     private static final int reset_database_id = 4;
-    private static final int reset_chat_name_overrides_id = 1001;
-    private static final int clear_bookmarks_id = 1002;
     private boolean loadingDialogs;
     private NestedSizeNotifierLayout nestedSizeNotifierLayout;
 
@@ -346,6 +366,9 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
         Utilities.globalQueue.postRunnable(() -> {
             cacheSize = getDirectorySize(FileLoader.checkDirectory(FileLoader.MEDIA_DIR_CACHE), 5);
+
+            cacheSize += getDirectorySize(new File(ApplicationLoader.getDataDirFixed(), "cache"), 0);
+            cacheSize += getDirectorySize(ApplicationLoader.applicationContext.getExternalFilesDir("logs"), 0);
             if (canceled) {
                 return;
             }
@@ -404,18 +427,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             totalSize = lastTotalSizeCalculated = cacheSize + cacheTempSize + videoSize + logsSize + audioSize + photoSize + documentsSize + musicSize + storiesSize + stickersCacheSize;
             lastTotalSizeCalculatedTime = System.currentTimeMillis();
 
-            File path;
-            ArrayList<File> storageDirs = AndroidUtilities.getRootDirs();
-            String dir = (path = storageDirs.get(0)).getAbsolutePath();
-            if (!TextUtils.isEmpty(SharedConfig.storageCacheDir)) {
-                for (int a = 0, N = storageDirs.size(); a < N; a++) {
-                    File file = storageDirs.get(a);
-                    if (file.getAbsolutePath().startsWith(SharedConfig.storageCacheDir)) {
-                        path = file;
-                        break;
-                    }
-                }
-            }
+            File path = EnvUtil.getTelegramPath();
             try {
                 StatFs stat = new StatFs(path.getPath());
                 final long blockSize = stat.getBlockSizeLong();
@@ -495,13 +507,13 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             fillDialogsEntitiesRecursive(FileLoader.checkDirectory(FileLoader.MEDIA_DIR_DOCUMENT), TYPE_DOCUMENTS, dilogsFilesEntities, cacheModel);
             fillDialogsEntitiesRecursive(FileLoader.checkDirectory(FileLoader.MEDIA_DIR_FILES), TYPE_DOCUMENTS, dilogsFilesEntities, cacheModel);
 
-            // ----- feat: shortcut to clear cache for current chat -----
+            // ----- Nagram Hook start -----
             if (targetDialogId != -1) {
                 DialogFileEntities entities = dilogsFilesEntities.get(targetDialogId, null);
                 if (entities != null) AndroidUtilities.runOnUIThread(() -> showClearCacheDialog(entities), 100);
                 targetDialogId = -1;
             }
-            // ----- feat: shortcut to clear cache for current chat -----
+            // ----- Nagram Hook end -----
 
             ArrayList<DialogFileEntities> entities = new ArrayList<>();
             ArrayList<Long> unknownUsers = new ArrayList<>();
@@ -1099,6 +1111,16 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                 cacheSize = getDirectorySize(FileLoader.checkDirectory(FileLoader.MEDIA_DIR_CACHE), 5);
                 cacheTempSize = getDirectorySize(FileLoader.checkDirectory(FileLoader.MEDIA_DIR_CACHE), 4);
                 imagesCleared = true;
+
+                    try {
+                        FileUtil.delete(new File(ApplicationLoader.getDataDirFixed(), "cache"));
+                    } catch (Exception ignored) {
+                    }
+
+                    try {
+                        FileUtil.delete(new File(EnvUtil.getTelegramPath(), "logs"));
+                    } catch (Exception ignored) {
+                    }
             } else if (type == FileLoader.MEDIA_DIR_AUDIO) {
                 audioSize = getDirectorySize(FileLoader.checkDirectory(FileLoader.MEDIA_DIR_AUDIO), documentsMusicType);
             } else if (type == FileLoader.MEDIA_DIR_STORIES) {
@@ -1259,44 +1281,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     clearDatabase(false);
                 } else if (id == reset_database_id) {
                     clearDatabase(true);
-                } else if (id == clear_bookmarks_id) {
-                    new AlertDialog.Builder(getContext(), getResourceProvider())
-                            .setTitle(getString(R.string.ClearAllBookmarks))
-                            .setMessage(getString(R.string.AreYouSure))
-                            .setPositiveButton(getString(R.string.Clear), (dialog, which) -> {
-                                AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
-                                progressDialog.setCanCancel(false);
-                                progressDialog.show();
-                                Utilities.globalQueue.postRunnable(() -> {
-                                    BookmarksHelper.clearAllBookmarks(currentAccount);
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        progressDialog.dismiss();
-                                        BulletinFactory.of(CacheControlActivity.this).createSimpleBulletin(R.raw.done, getString(R.string.ClearAllBookmarksNotification)).show();
-                                    });
-                                });
-                            })
-                            .setNegativeButton(getString(R.string.Cancel), (d, w) -> d.dismiss())
-                            .makeRed(AlertDialog.BUTTON_POSITIVE)
-                            .show();
-                } else if (id == reset_chat_name_overrides_id) {
-                    new AlertDialog.Builder(getContext(), getResourceProvider())
-                            .setTitle(getString(R.string.ResetChatNameOverrides))
-                            .setMessage(getString(R.string.AreYouSure))
-                            .setPositiveButton(getString(R.string.Clear), (dialog, which) -> {
-                                AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
-                                progressDialog.setCanCancel(false);
-                                progressDialog.show();
-                                Utilities.globalQueue.postRunnable(() -> {
-                                    LocalNameHelper.clearAllLocalNameOverrides();
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        progressDialog.dismiss();
-                                        BulletinFactory.of(CacheControlActivity.this).createSimpleBulletin(R.raw.done, getString(R.string.ResetChatNameNotification)).show();
-                                    });
-                                });
-                            })
-                            .setNegativeButton(getString(R.string.Cancel), (d, w) -> d.dismiss())
-                            .makeRed(AlertDialog.BUTTON_POSITIVE)
-                            .show();
                 }
             }
         });
@@ -1345,16 +1329,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             resetDatabaseItem.setTextColor(Theme.getColor(Theme.key_text_RedBold));
             resetDatabaseItem.setSelectorColor(Theme.multAlpha(Theme.getColor(Theme.key_text_RedRegular), .12f));
         }
-
-        ActionBarMenuSubItem clearBookmarksItem = otherItem.addSubItem(clear_bookmarks_id, R.drawable.msg_delete, getString(R.string.ClearAllBookmarks));
-        clearBookmarksItem.setIconColor(Theme.getColor(Theme.key_text_RedRegular));
-        clearBookmarksItem.setTextColor(Theme.getColor(Theme.key_text_RedBold));
-        clearBookmarksItem.setSelectorColor(Theme.multAlpha(Theme.getColor(Theme.key_text_RedRegular), .12f));
-
-        ActionBarMenuSubItem resetChatNameOverridesItem = otherItem.addSubItem(reset_chat_name_overrides_id, R.drawable.msg_delete, getString(R.string.ResetChatNameOverrides));
-        resetChatNameOverridesItem.setIconColor(Theme.getColor(Theme.key_text_RedRegular));
-        resetChatNameOverridesItem.setTextColor(Theme.getColor(Theme.key_text_RedBold));
-        resetChatNameOverridesItem.setSelectorColor(Theme.multAlpha(Theme.getColor(Theme.key_text_RedRegular), .12f));
         updateDatabaseItemSize();
 
         listAdapter = new ListAdapter(context);
@@ -1669,11 +1643,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         return path.contains(FileLoader.checkDirectory(mediaDirType).getAbsolutePath());
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.R)
-    private void migrateOldFolder() {
-        FilesMigrationService.checkBottomSheet(this);
-    }
-
     private void clearDatabase(boolean fullReset) {
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
         builder.setTitle(LocaleController.getString(R.string.LocalDatabaseClearTextTitle));
@@ -1694,7 +1663,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             if (fullReset) {
                 getMessagesStorage().fullReset();
             } else {
-                getMessagesStorage().clearLocalDatabase(true);
+                getMessagesStorage().clearLocalDatabase();
             }
         });
         AlertDialog alertDialog = builder.create();
@@ -1704,6 +1673,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             button.setTextColor(Theme.getColor(Theme.key_text_RedBold));
         }
     }
+
 
     @Override
     public void onResume() {
@@ -2440,16 +2410,16 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     view = cacheChart = new CacheChart(mContext) {
                         @Override
                         protected void onSectionClick(int index) {
-//                            if (index == 8) {
-//                                index = -1;
-//                            }
-//                            for (int i = 0; i < itemInners.size(); ++i) {
-//                                ItemInner item = itemInners.get(i);
-//                                if (item != null && item.index == index) {
-//                                    toggleSection(item, null);
-//                                    return;
-//                                }
-//                            }
+                            //                            if (index == 8) {
+                            //                                index = -1;
+                            //                            }
+                            //                            for (int i = 0; i < itemInners.size(); ++i) {
+                            //                                ItemInner item = itemInners.get(i);
+                            //                                if (item != null && item.index == index) {
+                            //                                    toggleSection(item, null);
+                            //                                    return;
+                            //                                }
+                            //                            }
                         }
 
                         @Override
@@ -2571,9 +2541,9 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
                     float totalSizeInGb = (int) (totalDeviceSize / 1024L / 1024L) / 1000.0f;
                     ArrayList<Integer> options = new ArrayList<>();
-//                    if (BuildVars.DEBUG_PRIVATE_VERSION) {
-//                        options.add(1);
-//                    }
+                    //                    if (BuildVars.DEBUG_PRIVATE_VERSION) {
+                    //                        options.add(1);
+                    //                    }
                     if (totalSizeInGb <= 17) {
                         options.add(2);
                     }
@@ -3002,9 +2972,9 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     break;
                 }
             }
-            if (allGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && FilesMigrationService.filesMigrationBottomSheet != null) {
-                FilesMigrationService.filesMigrationBottomSheet.migrateOldFolder();
-            }
+//            if (allGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && FilesMigrationService.filesMigrationBottomSheet != null) {
+//                FilesMigrationService.filesMigrationBottomSheet.migrateOldFolder();
+//            }
 
         }
     }

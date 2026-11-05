@@ -1,18 +1,17 @@
 package tw.nekomimi.nekogram.folder;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.LocaleController.getString;
-
 import androidx.core.util.Pair;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
-import org.telegram.ui.Components.FilterTabsView;
 
 import java.util.LinkedHashMap;
 
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.NekoXConfig;
+
 
 public class FolderIconHelper {
     public static LinkedHashMap<String, Integer> folderIcons = new LinkedHashMap<>();
@@ -64,46 +63,40 @@ public class FolderIconHelper {
         String newEmoticon = "";
         if ((flags & MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) == MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS) {
             if ((newFilterFlags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_READ) != 0) {
-                newName = getString(R.string.FilterNameUnread);
+                newName = LocaleController.getString(R.string.FilterNameUnread);
                 newEmoticon = "\u2705";
             } else if ((newFilterFlags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_MUTED) != 0) {
-                newName = getString(R.string.FilterNameNonMuted);
+                newName = LocaleController.getString(R.string.FilterNameNonMuted);
                 newEmoticon = "\uD83D\uDD14";
             }
         } else if ((flags & MessagesController.DIALOG_FILTER_FLAG_CONTACTS) != 0) {
             flags &= ~MessagesController.DIALOG_FILTER_FLAG_CONTACTS;
             if (flags == 0) {
-                newName = getString(R.string.FilterContacts);
+                newName = LocaleController.getString(R.string.FilterContacts);
                 newEmoticon = "\uD83D\uDC64";
-            } else if ((flags & MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS) != 0) {
-                flags &= ~MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS;
-                if (flags == 0) {
-                    newName = getString(R.string.FilterContacts);
-                    newEmoticon = "\uD83D\uDC64";
-                }
             }
         } else if ((flags & MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS) != 0) {
             flags &= ~MessagesController.DIALOG_FILTER_FLAG_NON_CONTACTS;
             if (flags == 0) {
-                newName = getString(R.string.FilterNonContacts);
+                newName = LocaleController.getString(R.string.FilterNonContacts);
                 newEmoticon = "\uD83D\uDC64";
             }
         } else if ((flags & MessagesController.DIALOG_FILTER_FLAG_GROUPS) != 0) {
             flags &= ~MessagesController.DIALOG_FILTER_FLAG_GROUPS;
             if (flags == 0) {
-                newName = getString(R.string.FilterGroups);
+                newName = LocaleController.getString(R.string.FilterGroups);
                 newEmoticon = "\uD83D\uDC65";
             }
         } else if ((flags & MessagesController.DIALOG_FILTER_FLAG_BOTS) != 0) {
             flags &= ~MessagesController.DIALOG_FILTER_FLAG_BOTS;
             if (flags == 0) {
-                newName = getString(R.string.FilterBots);
+                newName = LocaleController.getString(R.string.FilterBots);
                 newEmoticon = "\uD83E\uDD16";
             }
         } else if ((flags & MessagesController.DIALOG_FILTER_FLAG_CHANNELS) != 0) {
             flags &= ~MessagesController.DIALOG_FILTER_FLAG_CHANNELS;
             if (flags == 0) {
-                newName = getString(R.string.FilterChannels);
+                newName = LocaleController.getString(R.string.FilterChannels);
                 newEmoticon = "\uD83D\uDCE2";
             }
         }
@@ -111,22 +104,14 @@ public class FolderIconHelper {
     }
 
     public static int getIconWidth() {
-        return dp(28);
+        return AndroidUtilities.dp(21);
     }
 
     public static int getPadding() {
         if (NekoConfig.tabsTitleType.Int() == NekoXConfig.TITLE_TYPE_MIX) {
-            return dp(3);
+            return AndroidUtilities.dp(6);
         }
         return 0;
-    }
-
-    public static float getTabInternalPadding() {
-        float padding = FilterTabsView.TAB_INTERNAL_PADDING;
-        if (NekoConfig.tabsTitleType.Int() != NekoXConfig.TITLE_TYPE_ICON) {
-            return padding;
-        }
-        return padding/2;
     }
 
     public static int getTotalIconWidth() {
@@ -135,13 +120,6 @@ public class FolderIconHelper {
             result = getIconWidth() + getPadding();
         }
         return result;
-    }
-
-    public static float getTabPadding() {
-        if (NekoConfig.tabsTitleType.Int() != NekoXConfig.TITLE_TYPE_ICON) {
-            return FilterTabsView.TAB_PADDING_WIDTH;
-        }
-        return 16;
     }
 
     public static int getTabIcon(String emoji) {

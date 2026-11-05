@@ -4,7 +4,7 @@ import static org.telegram.messenger.CacheByChatsController.KEEP_MEDIA_TYPE_STOR
 
 import android.util.SparseArray;
 
-import com.google.android.exoplayer2.util.Log;
+
 
 import java.io.File;
 import java.util.ArrayList;
@@ -31,7 +31,7 @@ public class AutoDeleteMediaTask {
             }
             boolean hasExceptions = false;
             ArrayList<CacheByChatsController> cacheByChatsControllers = new ArrayList<>();
-            for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
+            for (int account : SharedConfig.activeAccounts) {
                 if (UserConfig.getInstance(account).isClientActivated()) {
                     CacheByChatsController cacheByChatsController = UserConfig.getInstance(account).getMessagesController().getCacheByChatsController();
                     cacheByChatsControllers.add(cacheByChatsController);

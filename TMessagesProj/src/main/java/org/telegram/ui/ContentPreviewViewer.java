@@ -117,7 +117,8 @@ import java.util.List;
 import me.vkryl.core.reference.ReferenceList;
 
 import tw.nekomimi.nekogram.NekoConfig;
-import tw.nekomimi.nekogram.helpers.MessageHelper;
+import tw.nekomimi.nekogram.ui.MessageHelper;
+import tw.nekomimi.nekogram.utils.VibrateUtil;
 import xyz.nextalone.nagram.NaConfig;
 
 public class ContentPreviewViewer {
@@ -318,11 +319,10 @@ public class ContentPreviewViewer {
     public final static int CONTENT_TYPE_EMOJI = 2;
     public final static int CONTENT_TYPE_CUSTOM_STIKER = 3;
 
-    public static boolean nkbtn_hasMediaSpoilers;
-
+    private final static int nkbtn_send_without_sound = 100;
     private final static int nkbtn_stickerdl = 110;
     private final static int nkbtn_sticker_copy = 111;
-    private final static int nkbtn_photo_spoiler = 113;
+    private final static int nkbtn_sticker_copy_png = 112;
 
     private static TextPaint textPaint;
 
@@ -729,9 +729,11 @@ public class ContentPreviewViewer {
                     showUnlockPremiumView();
                     menuVisible = true;
                     containerView.invalidate();
-                    try {
-                        if (!NekoConfig.disableVibration.Bool()) containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    } catch (Exception ignored) {}
+                    if (!NekoConfig.disableVibration.Bool()) {
+                        try {
+                            containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        } catch (Exception ignored) {}
+                    }
                     return;
                 }
                 final boolean inFavs = MediaDataController.getInstance(currentAccount).isStickerInFavorites(currentDocument);
@@ -745,10 +747,9 @@ public class ContentPreviewViewer {
                         actions.add(0);
                     }
                     if (delegate.needSend(currentContentType) && !delegate.isInScheduleMode()) {
-                        boolean sendWithoutSoundNax = NaConfig.INSTANCE.getSilentMessageByDefault().Bool();
-                        items.add(sendWithoutSoundNax ? getString(R.string.SendWithSound) : getString(R.string.SendWithoutSound));
-                        icons.add(sendWithoutSoundNax ? R.drawable.input_notify_on : R.drawable.input_notify_off);
-                        actions.add(6);
+                        items.add(LocaleController.getString(R.string.SendWithoutSound));
+                        icons.add(R.drawable.input_notify_off);
+                        actions.add(nkbtn_send_without_sound);
                     }
                     if (delegate.canSchedule()) {
                         items.add(LocaleController.getString(R.string.Schedule));
@@ -763,10 +764,13 @@ public class ContentPreviewViewer {
                     items.add(LocaleController.getString("SaveToGallery", R.string.SaveToGallery));
                     icons.add(R.drawable.msg_gallery);
                     actions.add(nkbtn_stickerdl);
-                    if (!MessageObject.isAnimatedStickerDocument(currentDocument) && !MessageObject.isAnimatedStickerDocument(currentDocument, true) && !MessageObject.isVideoSticker(currentDocument)) {
-                        items.add(getString(R.string.CopySticker));
-                        icons.add(R.drawable.msg_copy_photo);
+                    if (NaConfig.INSTANCE.getShowCopyPhoto().Bool() && !MessageObject.isAnimatedStickerDocument(currentDocument, true) && !MessageObject.isVideoDocument(currentDocument)) {
+                        items.add(LocaleController.getString("CopyPhotoAsSticker", R.string.CopyPhotoAsSticker));
+                        icons.add(R.drawable.msg_copy);
                         actions.add(nkbtn_sticker_copy);
+                        items.add(LocaleController.getString("CopyPhoto", R.string.CopyPhoto));
+                        icons.add(R.drawable.msg_copy);
+                        actions.add(nkbtn_sticker_copy_png);
                     }
                 }
                 if (!MessageObject.isMaskDocument(currentDocument) && (inFavs || MediaDataController.getInstance(currentAccount).canAddStickerToFavorites() && MessageObject.isStickerHasSet(currentDocument))) {
@@ -820,13 +824,9 @@ public class ContentPreviewViewer {
                             return;
                         }
                         int which = (int) v.getTag();
-                        if (actions.get(which) == 0) {
+                        if (actions.get(which) == 0 || actions.get(which) == nkbtn_send_without_sound) {
                             if (delegate != null) {
-                                delegate.sendSticker(currentDocument, currentQuery, parentObject, !NaConfig.INSTANCE.getSilentMessageByDefault().Bool(), 0, 0);
-                            }
-                        } else if (actions.get(which) == 6) {
-                            if (delegate != null) {
-                                delegate.sendSticker(currentDocument, currentQuery, parentObject, NaConfig.INSTANCE.getSilentMessageByDefault().Bool(), 0, 0);
+                                delegate.sendSticker(currentDocument, currentQuery, parentObject, actions.get(which) == 0, 0, 0);
                             }
                         } else if (actions.get(which) == 1) {
                             if (delegate != null) {
@@ -849,17 +849,15 @@ public class ContentPreviewViewer {
                             delegate.remove(importingSticker);
                         } else if (actions.get(which) == nkbtn_stickerdl) {
                             MessageHelper.getInstance(currentAccount).saveStickerToGallery(parentActivity, currentDocument, uri -> {
-                                var fragment = LaunchActivity.getSafeLastFragment();
-                                if (BulletinFactory.canShowBulletin(fragment) && fragment instanceof ChatActivity chatActivity) {
-                                    BulletinFactory.of(chatActivity).createSimpleBulletin(R.raw.ic_save_to_gallery, getString(R.string.StickerSavedHint)).show(true);
-                                }
+                                BulletinFactory.global().createDownloadBulletin(BulletinFactory.FileType.UNKNOWN).show();
                             });
                         } else if (actions.get(which) == nkbtn_sticker_copy) {
                             MessageHelper.getInstance(currentAccount).addStickerToClipboard(currentDocument, () -> {
-                                var fragment = LaunchActivity.getSafeLastFragment();
-                                if (BulletinFactory.canShowBulletin(fragment) && fragment instanceof ChatActivity chatActivity) {
-                                    BulletinFactory.of(chatActivity).createCopyBulletin(getString(R.string.StickerCopied)).show(true);
-                                }
+                                BulletinFactory.global().createCopyBulletin(LocaleController.getString("PhotoCopied", R.string.PhotoCopied)).show();
+                            });
+                        } else if (actions.get(which) == nkbtn_sticker_copy_png) {
+                            MessageHelper.getInstance(currentAccount).addStickerToClipboardAsPNG(currentDocument, () -> {
+                                BulletinFactory.global().createCopyBulletin(LocaleController.getString("PhotoCopied", R.string.PhotoCopied)).show();
                             });
                         } else if (actions.get(which) == 7) {
                             delegate.editSticker(currentDocument);
@@ -933,9 +931,11 @@ public class ContentPreviewViewer {
                 }
                 popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
 
-                try {
-                    if (!NekoConfig.disableVibration.Bool()) containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                if (!NekoConfig.disableVibration.Bool()) {
+                    try {
+                        containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    } catch (Exception ignored) {}
+                }
             } else if (currentContentType == CONTENT_TYPE_EMOJI && delegate != null) {
                 ArrayList<CharSequence> items = new ArrayList<>();
                 final ArrayList<Integer> actions = new ArrayList<>();
@@ -1048,9 +1048,11 @@ public class ContentPreviewViewer {
                 popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
                 ActionBarPopupWindow.startAnimation(previewMenu);
 
-                try {
-                    if (!NekoConfig.disableVibration.Bool()) containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                if (!NekoConfig.disableVibration.Bool()) {
+                    try {
+                        containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    } catch (Exception ignored) {}
+                }
 
                 if (moveY != 0) {
                     if (finalMoveY == 0) {
@@ -1078,15 +1080,9 @@ public class ContentPreviewViewer {
                     actions.add(0);
                 }
                 if (delegate.needSend(currentContentType) && !delegate.isInScheduleMode()) {
-                    boolean sendWithoutSoundNax = NaConfig.INSTANCE.getSilentMessageByDefault().Bool();
-                    items.add(sendWithoutSoundNax ? getString(R.string.SendWithSound) : getString(R.string.SendWithoutSound));
-                    icons.add(sendWithoutSoundNax ? R.drawable.input_notify_on : R.drawable.input_notify_off);
+                    items.add(LocaleController.getString(R.string.SendWithoutSound));
+                    icons.add(R.drawable.input_notify_off);
                     actions.add(4);
-                }
-                if (delegate.needSend(currentContentType) && !delegate.isInScheduleMode()) {
-                    items.add(LocaleController.getString(R.string.EnablePhotoSpoiler));
-                    icons.add(R.drawable.msg_spoiler);
-                    actions.add(nkbtn_photo_spoiler);
                 }
                 if (delegate.canSchedule()) {
                     items.add(LocaleController.getString(R.string.Schedule));
@@ -1129,10 +1125,10 @@ public class ContentPreviewViewer {
                         return;
                     }
                     int which = (int) v.getTag();
-                    if (actions.get(which) == 0) {
-                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, !NaConfig.INSTANCE.getSilentMessageByDefault().Bool() && actions.get(which) == 0, 0, 0);
+                    if (actions.get(which) == 0 || actions.get(which) == nkbtn_send_without_sound) {
+                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, actions.get(which) == 0, 0, 0);
                     } else if (actions.get(which) == 4) {
-                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, NaConfig.INSTANCE.getSilentMessageByDefault().Bool(), 0, 0);
+                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, false, 0, 0);
                     } else if (actions.get(which) == 1) {
                         MediaDataController.getInstance(currentAccount).removeRecentGif(currentDocument);
                         delegate.gifAddedOrDeleted();
@@ -1148,9 +1144,6 @@ public class ContentPreviewViewer {
                         AlertsCreator.createScheduleDatePickerDialog(parentActivity, stickerPreviewViewerDelegate.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> stickerPreviewViewerDelegate.sendGif(document != null ? document : result, parent, notify, scheduleDate, scheduleRepeatPeriod), resourcesProvider);
                     } else if (actions.get(which) == 11) {
                         delegate.addCaptionToGif(currentDocument != null ? currentDocument : inlineResult, parentObject, true, 0, 0);
-                    } else if (actions.get(which) == nkbtn_photo_spoiler) {
-                        nkbtn_hasMediaSpoilers = true;
-                        delegate.sendGif(currentDocument != null ? currentDocument : inlineResult, parentObject, true, 0, 0);
                     }
                     dismissPopupWindow();
                 };
@@ -1195,9 +1188,11 @@ public class ContentPreviewViewer {
                 y += AndroidUtilities.dp(24) - moveY;
                 popupWindow.showAtLocation(containerView, 0, (int) ((containerView.getMeasuredWidth() - previewMenu.getMeasuredWidth()) / 2f), y);
 
-                try {
-                    if (!NekoConfig.disableVibration.Bool()) containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                } catch (Exception ignored) {}
+                if (!NekoConfig.disableVibration.Bool()) {
+                    try {
+                        containerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    } catch (Exception ignored) {}
+                }
 
                 if (moveY != 0) {
                     if (finalMoveY == 0) {
@@ -1548,15 +1543,12 @@ public class ContentPreviewViewer {
     VibrationEffect vibrationEffect;
 
     protected void runSmoothHaptic() {
-        if (NekoConfig.disableVibration.Bool()) return;
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            final Vibrator vibrator = (Vibrator) containerView.getContext().getSystemService(Context.VIBRATOR_SERVICE);
             if (vibrationEffect == null) {
                 long[] vibrationWaveFormDurationPattern = {0, 2};
                 vibrationEffect = VibrationEffect.createWaveform(vibrationWaveFormDurationPattern, -1);
             }
-            vibrator.cancel();
-            vibrator.vibrate(vibrationEffect);
+            VibrateUtil.vibrate(200L, vibrationEffect);
         }
     }
 
@@ -1694,9 +1686,11 @@ public class ContentPreviewViewer {
                         }
                     }
                     if (opened) {
-                        try {
-                            if (!NekoConfig.disableVibration.Bool()) currentPreviewCell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-                        } catch (Exception ignored) {}
+                        if (!NekoConfig.disableVibration.Bool()) {
+                            try {
+                                currentPreviewCell.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                            } catch (Exception ignored) {}
+                        }
                         if (delegate != null) {
                             delegate.resetTouch();
                         }

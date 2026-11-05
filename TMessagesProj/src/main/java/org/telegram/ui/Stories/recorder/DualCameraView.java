@@ -36,9 +36,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Objects;
-
-import tw.nekomimi.nekogram.NekoConfig;
 
 public class DualCameraView extends CameraView {
 
@@ -243,7 +240,7 @@ public class DualCameraView extends CameraView {
                     if (tapTime > 0) {
                         this.dualToggleShape();
                         try {
-                            if (!NekoConfig.disableVibration.Bool()) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                         } catch (Exception ignored) {}
                     }
                 }, ViewConfiguration.getLongPressTimeout());
@@ -577,7 +574,6 @@ public class DualCameraView extends CameraView {
     public static boolean dualAvailableDefault(Context context, boolean withWhitelist) {
         boolean def = (
             SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE &&
-            Objects.equals(AndroidUtilities.getSystemProperty("persist.camera.disabled"), "0") &&
             Camera.getNumberOfCameras() > 1 &&
             SharedConfig.allowPreparingHevcPlayers()
         );

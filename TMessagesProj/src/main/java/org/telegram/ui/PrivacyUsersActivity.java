@@ -8,9 +8,6 @@
 
 package org.telegram.ui;
 
-import static org.telegram.messenger.LocaleController.getString;
-
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -132,25 +129,25 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         if (currentType == TYPE_BLOCKED) {
-            actionBar.setTitle(getString(R.string.BlockedUsers));
+            actionBar.setTitle(LocaleController.getString(R.string.BlockedUsers));
         } else if (currentType == TYPE_FILTER) {
             if (isAlwaysShare) {
-                actionBar.setTitle(getString(R.string.FilterAlwaysShow));
+                actionBar.setTitle(LocaleController.getString(R.string.FilterAlwaysShow));
             } else {
-                actionBar.setTitle(getString(R.string.FilterNeverShow));
+                actionBar.setTitle(LocaleController.getString(R.string.FilterNeverShow));
             }
         } else {
             if (isGroup) {
                 if (isAlwaysShare) {
-                    actionBar.setTitle(getString(R.string.AlwaysAllow));
+                    actionBar.setTitle(LocaleController.getString(R.string.AlwaysAllow));
                 } else {
-                    actionBar.setTitle(getString(R.string.NeverAllow));
+                    actionBar.setTitle(LocaleController.getString(R.string.NeverAllow));
                 }
             } else {
                 if (isAlwaysShare) {
-                    actionBar.setTitle(getString(R.string.AlwaysShareWithTitle));
+                    actionBar.setTitle(LocaleController.getString(R.string.AlwaysShareWithTitle));
                 } else {
-                    actionBar.setTitle(getString(R.string.NeverShareWithTitle));
+                    actionBar.setTitle(LocaleController.getString(R.string.NeverShareWithTitle));
                 }
             }
         }
@@ -161,30 +158,30 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                     finishFragment();
                 } else if (id == unblockAll) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-                    builder.setTitle(getString(R.string.UnblockAll));
+                    builder.setTitle(LocaleController.getString("UnblockAll", R.string.UnblockAll));
                     if (getMessagesController().totalBlockedCount != 0) {
-                        builder.setMessage(getString(R.string.UnblockAllWarn));
-                        builder.setPositiveButton(getString(R.string.UnblockAll), (dialog, which) -> {
+                        builder.setMessage(LocaleController.getString("UnblockAllWarn", R.string.UnblockAllWarn));
+                        builder.setPositiveButton(LocaleController.getString("UnblockAll", R.string.UnblockAll), (dialog, which) -> {
                             new Thread(() -> getMessagesController().unblockAllUsers(false, true)).start();
                         });
-                        builder.setNegativeButton(getString(R.string.Cancel), null);
+                        builder.setNegativeButton(LocaleController.getString("Cancel", R.string.Cancel), null);
                     } else {
-                        builder.setMessage(getString(R.string.BlockedListEmpty));
-                        builder.setPositiveButton(getString(R.string.OK),null);
+                        builder.setMessage(LocaleController.getString("BlockedListEmpty",R.string.BlockedListEmpty));
+                        builder.setPositiveButton(LocaleController.getString("OK",R.string.OK),null);
                     }
                     showDialog(builder.create());
                 } else if (id == unblockDeleted) {
                     AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
-                    builder.setTitle(getString(R.string.UnblockDeleted));
+                    builder.setTitle(LocaleController.getString("UnblockDeleted", R.string.UnblockDeleted));
                     if (getMessagesController().totalBlockedCount != 0) {
-                        builder.setMessage(getString(R.string.UnblockDeletedWarn));
-                        builder.setPositiveButton(getString(R.string.UnblockDeleted), (dialog, which) -> {
+                        builder.setMessage(LocaleController.getString("UnblockDeletedWarn", R.string.UnblockDeletedWarn));
+                        builder.setPositiveButton(LocaleController.getString("UnblockDeleted", R.string.UnblockDeleted), (dialog, which) -> {
                             new Thread(() -> getMessagesController().unblockAllUsers(true, true)).start();
                         });
-                        builder.setNegativeButton(getString(R.string.Cancel), null);
+                        builder.setNegativeButton(LocaleController.getString("Cancel", R.string.Cancel), null);
                     } else {
-                        builder.setMessage(getString(R.string.BlockedListEmpty));
-                        builder.setPositiveButton(getString(R.string.OK),null);
+                        builder.setMessage(LocaleController.getString("BlockedListEmpty",R.string.BlockedListEmpty));
+                        builder.setPositiveButton(LocaleController.getString("OK",R.string.OK),null);
                     }
                     showDialog(builder.create());
                 }
@@ -192,11 +189,14 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
         });
 
         if (blockedUsersActivity) {
+
             ActionBarMenu menu = actionBar.createMenu();
+
             ActionBarMenuItem otherItem = menu.addItem(0, R.drawable.ic_ab_other);
-            otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
-            otherItem.addSubItem(unblockAll, getString(R.string.UnblockAll));
-            otherItem.addSubItem(unblockDeleted, getString(R.string.UnblockDeleted));
+            otherItem.setContentDescription(LocaleController.getString("AccDescrMoreOptions", R.string.AccDescrMoreOptions));
+            otherItem.addSubItem(unblockAll, LocaleController.getString("UnblockAll", R.string.UnblockAll));
+            otherItem.addSubItem(unblockDeleted, LocaleController.getString("UnblockDeleted", R.string.UnblockDeleted));
+
         }
 
         fragmentView = new FrameLayout(context);
@@ -205,9 +205,9 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
 
         emptyView = new EmptyTextProgressView(context);
         if (currentType == TYPE_BLOCKED) {
-            emptyView.setText(getString(R.string.NoBlocked));
+            emptyView.setText(LocaleController.getString(R.string.NoBlocked));
         } else {
-            emptyView.setText(getString(R.string.NoContacts));
+            emptyView.setText(LocaleController.getString(R.string.NoContacts));
         }
         frameLayout.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -230,7 +230,7 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
         listView.setOnItemClickListener((view, position) -> {
             if (position == deleteAllRow) {
                 AlertDialog alert = AlertsCreator.createSimpleAlert(getContext(),
-                        getString(R.string.NotificationsDeleteAllExceptionTitle), getString(R.string.NotificationsDeleteAllExceptionAlert), getString(R.string.Delete), () -> {
+                        LocaleController.getString(R.string.NotificationsDeleteAllExceptionTitle), LocaleController.getString(R.string.NotificationsDeleteAllExceptionAlert), LocaleController.getString(R.string.Delete), () -> {
                             uidArray.clear();
                             updateRows();
                             finishFragment();
@@ -340,8 +340,8 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
         }
         ItemOptions.makeOptions(this, view)
             .setScrimViewBackground(new ColorDrawable(Theme.getColor(Theme.key_windowBackgroundWhite)))
-            .addIf(currentType == TYPE_BLOCKED, 0, getString(R.string.Unblock), () -> getMessagesController().unblockPeer(uid))
-            .addIf(currentType != TYPE_BLOCKED, currentType == TYPE_PRIVACY ? R.drawable.msg_user_remove : 0, getString(R.string.Remove), true, () -> {
+            .addIf(currentType == TYPE_BLOCKED, 0, LocaleController.getString(R.string.Unblock), () -> getMessagesController().unblockPeer(uid))
+            .addIf(currentType != TYPE_BLOCKED, currentType == TYPE_PRIVACY ? R.drawable.msg_user_remove : 0, LocaleController.getString(R.string.Remove), true, () -> {
                 uidArray.remove(uid);
                 updateRows();
                 if (delegate != null) {
@@ -479,7 +479,7 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                     break;
                 case 4:
                     TextCell textCell = new TextCell(parent.getContext());
-                    textCell.setText(getString(R.string.NotificationsDeleteAllException), false);
+                    textCell.setText(LocaleController.getString(R.string.NotificationsDeleteAllException), false);
                     textCell.setColors(-1, Theme.key_text_RedRegular);
                     view = textCell;
                     break;
@@ -504,11 +504,11 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                         if (user != null) {
                             String number;
                             if (user.bot) {
-                                number = getString(R.string.Bot).substring(0, 1).toUpperCase() + getString(R.string.Bot).substring(1);
+                                number = LocaleController.getString(R.string.Bot).substring(0, 1).toUpperCase() + LocaleController.getString(R.string.Bot).substring(1);
                             } else if (user.phone != null && user.phone.length() != 0) {
                                 number = PhoneFormat.getInstance().format("+" + user.phone);
                             } else {
-                                number = getString(R.string.NumberUnknown);
+                                number = LocaleController.getString(R.string.NumberUnknown);
                             }
                             userCell.setData(user, null, number, position != usersEndRow - 1);
                         }
@@ -519,11 +519,11 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                             if (chat.participants_count != 0) {
                                 subtitle = LocaleController.formatPluralString("Members", chat.participants_count);
                             } else if (chat.has_geo) {
-                                subtitle = getString(R.string.MegaLocation);
+                                subtitle = LocaleController.getString(R.string.MegaLocation);
                             } else if (!ChatObject.isPublic(chat)) {
-                                subtitle = getString(R.string.MegaPrivate);
+                                subtitle = LocaleController.getString(R.string.MegaPrivate);
                             } else {
-                                subtitle = getString(R.string.MegaPublic);
+                                subtitle = LocaleController.getString(R.string.MegaPublic);
                             }
                             userCell.setData(chat, null, subtitle, position != usersEndRow - 1);
                         }
@@ -534,7 +534,7 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                     if (position == blockUserDetailRow) {
                         if (currentType == TYPE_BLOCKED) {
                             privacyCell.setFixedSize(0);
-                            privacyCell.setText(getString(R.string.BlockedUsersInfo));
+                            privacyCell.setText(LocaleController.getString(R.string.BlockedUsersInfo));
                         } else {
                             privacyCell.setFixedSize(8);
                             privacyCell.setText(null);
@@ -548,9 +548,9 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                     ManageChatTextCell actionCell = (ManageChatTextCell) holder.itemView;
                     actionCell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueButton);
                     if (currentType == TYPE_BLOCKED) {
-                        actionCell.setText(getString(R.string.BlockUser), null, R.drawable.msg_contact_add, false);
+                        actionCell.setText(LocaleController.getString(R.string.BlockUser), null, R.drawable.msg_contact_add, false);
                     } else {
-                        actionCell.setText(getString(R.string.PrivacyAddAnException), null, R.drawable.msg_contact_add, uidArray.size() > 0);
+                        actionCell.setText(LocaleController.getString(R.string.PrivacyAddAnException), null, R.drawable.msg_contact_add, uidArray.size() > 0);
                     }
                     break;
                 case 3:
@@ -559,7 +559,7 @@ public class PrivacyUsersActivity extends BaseFragment implements NotificationCe
                         if (currentType == TYPE_BLOCKED) {
                             headerCell.setText(LocaleController.formatPluralString("BlockedUsersCount", getMessagesController().totalBlockedCount));
                         } else {
-                            headerCell.setText(getString(R.string.PrivacyExceptions));
+                            headerCell.setText(LocaleController.getString(R.string.PrivacyExceptions));
                         }
                     }
                     break;

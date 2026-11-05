@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -34,8 +35,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.messenger.browser.Browser;
-import org.telegram.ui.Adapters.MessagesSearchAdapter;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.Bulletin;
@@ -53,17 +52,16 @@ import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
 import java.util.ArrayList;
 
-@RequiresApi(api = 28)
+import tw.nekomimi.nekogram.passkey.PasskeyQr;
+
 public class PasskeysActivity extends BaseFragment {
-    private static final String BITWARDEN_URL = "https://github.com/bitwarden/android";
-    private static final String KEEPASSDX_URL = "https://github.com/Kunzisoft/KeePassDX";
 
     private UniversalRecyclerView listView;
 
     private ArrayList<TL_account.Passkey> passkeys;
 
     public PasskeysActivity(ArrayList<TL_account.Passkey> passkeys) {
-        this.passkeys = passkeys != null ? passkeys : new ArrayList<>();
+        this.passkeys = passkeys;
     }
 
     @Override
@@ -89,14 +87,6 @@ public class PasskeysActivity extends BaseFragment {
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         actionBar.setAdaptiveBackground(listView);
 
-        if (passkeys.isEmpty()) {
-            AndroidUtilities.runOnUIThread(() -> {
-                if (getContext() != null) {
-                    showLearnSheet(getContext(), currentAccount, resourceProvider, true);
-                }
-            }, 200);
-        }
-
         return fragmentView = contentView;
     }
 
@@ -112,16 +102,17 @@ public class PasskeysActivity extends BaseFragment {
         }
         if (passkeys.size() + 1 <= getMessagesController().config.passkeysAccountPasskeysMax.get()) {
             addPasskeyRow = items.size();
-            items.add(UItem.asButton(-1, R.drawable.menu_passkey_add, getString(R.string.PasskeyAdd)).accent());
+            items.add(UItem.asButton(-3, R.drawable.msg_qrcode, getString(R.string.CreatePassQR)).accent());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                items.add(UItem.asButton(-1, R.drawable.menu_passkey_add, getString(R.string.PasskeyAdd)).accent());
+            }
         }
-        items.add(UItem.asButton(-2, R.drawable.menu_settings, getString(R.string.Settings)).accent());
-        items.add(UItem.asShadow(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.PasskeyInfo), () -> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            items.add(UItem.asButton(-2, R.drawable.menu_settings, getString(R.string.Settings)).accent());
+        }
+        items.add(UItem.asShadow(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.PassQRAbout) + "\n\n" + getString(R.string.PasskeyInfo), () -> {
             showLearnSheet(getContext(), currentAccount, resourceProvider, passkeys.size() + 1 <= getMessagesController().config.passkeysAccountPasskeysMax.get());
         }), true)));
-        items.add(UItem.asShadow(AndroidUtilities.replaceMultipleTags(getString(R.string.PasskeyInfo2),
-            () -> Browser.openUrl(getContext(), BITWARDEN_URL),
-            () -> Browser.openUrl(getContext(), KEEPASSDX_URL)
-        )));
     }
 
     private void openMenu(View view) {
@@ -169,37 +160,29 @@ public class PasskeysActivity extends BaseFragment {
     }
 
     private void onItemClick(UItem item, View view, int position, float x, float y) {
-        if (item.id == -1) {
-            PasskeysController.create(getContext(), currentAccount, (passkey, error) -> {
+        if (item.id == -1 || item.id == -3) {
+            Utilities.Callback2<TL_account.Passkey, String> done = (passkey, error) -> {
                 if (error != null) {
                     if ("CANCELLED".equalsIgnoreCase(error))
                         return;
                     if ("EMPTY".equalsIgnoreCase(error)) {
                         new AlertDialog.Builder(getContext())
-                                .setTitle(getString(R.string.PasskeyNoOptionsTitle))
-                                .setMessage(getString(R.string.PasskeyNoOptionsText))
-                                .setPositiveButton(getString(R.string.OK), null)
-                                .show();
+                            .setTitle(getString(R.string.PasskeyNoOptionsTitle))
+                            .setMessage(getString(R.string.PasskeyNoOptionsText))
+                            .setPositiveButton(getString(R.string.OK), null)
+                            .show();
                         return;
                     }
-                    if (error.startsWith("No create options")) {
-                        BulletinFactory.of(this).createSimpleBulletin(
-                                R.raw.error,
-                                getString(R.string.PasskeyUnsupportedTitle),
-                                AndroidUtilities.replaceMultipleTags(getString(R.string.PasskeyUnsupportedMessage),
-                                        () -> Browser.openUrl(getContext(), BITWARDEN_URL),
-                                        () -> Browser.openUrl(getContext(), KEEPASSDX_URL)
-                                )
-                        ).show();
-                    } else {
-                        BulletinFactory.of(this).showForError(error, true);
-                    }
+                    BulletinFactory.of(this).showForError(error, true);
                 } else if (passkey != null) {
                     MessagesController.getInstance(currentAccount).removeSuggestion(0, "SETUP_PASSKEY");
                     added(passkey);
                 }
-            });
+            };
+            if (item.id == -1 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) PasskeysController.create(getContext(), currentAccount, done);
+            if (item.id == -3) PasskeyQr.create(getContext(), currentAccount, done);
         } else if (item.id == -2) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return;
             PasskeysController.openSettings(getParentActivity());
         } else if (item.object != null) {
             openMenu(view);
@@ -274,13 +257,13 @@ public class PasskeysActivity extends BaseFragment {
             } else {
                 imageBackgroundView.setBackground(Theme.createRoundRectDrawable(dp(4), Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.04f)));
                 imageView.setColorFilter(new PorterDuffColorFilter(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider), 0.3f), PorterDuff.Mode.SRC_IN));
-                imageView.setImageResource(R.drawable.msg2_permissions);
+                imageView.setImageResource(PasskeyQr.isKnownPassQR(passkey.id) ? R.drawable.msg_qrcode : R.drawable.msg2_permissions);
                 imageView.setScaleX(0.666f);
                 imageView.setScaleY(0.666f);
                 imageView.setAnimatedEmojiDrawable(null);
             }
             if (TextUtils.isEmpty(passkey.name)) {
-                titleView.setText(getString(R.string.PasskeyUnknown));
+                titleView.setText(getString(PasskeyQr.isKnownPassQR(passkey.id) ? R.string.PassQR : R.string.PasskeyUnknown));
             } else {
                 titleView.setText(passkey.name);
             }
@@ -374,7 +357,7 @@ public class PasskeysActivity extends BaseFragment {
         button.setOnClickListener(v -> {
             if (button.isLoading()) return;
             button.setLoading(true);
-            PasskeysController.create(context, currentAccount, (passkey, error) -> {
+            PasskeyQr.create(context, currentAccount, (passkey, error) -> {
                 button.setLoading(false);
                 if ("CANCELLED".equalsIgnoreCase(error))
                     return;
@@ -394,18 +377,7 @@ public class PasskeysActivity extends BaseFragment {
                 if (fragment == null) return;
 
                 if (error != null) {
-                    if (error.startsWith("No create options")) {
-                        BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).createSimpleBulletin(
-                                R.raw.error,
-                                getString(R.string.PasskeyUnsupportedTitle),
-                                AndroidUtilities.replaceMultipleTags(getString(R.string.PasskeyUnsupportedMessage),
-                                        () -> Browser.openUrl(context, BITWARDEN_URL),
-                                        () -> Browser.openUrl(context, KEEPASSDX_URL)
-                                )
-                        ).show();
-                    } else {
-                        BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(error);
-                    }
+                    BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(error);
                 } else if (passkey != null) {
                     MessagesController.getInstance(currentAccount).removeSuggestion(0, "SETUP_PASSKEY");
                     if (fragment instanceof PasskeysActivity) {
@@ -434,7 +406,7 @@ public class PasskeysActivity extends BaseFragment {
                                 fragment2.presentFragment(activity);
                                 AndroidUtilities.runOnUIThread(() -> activity.added(passkey), 150);
                             } else if (err != null) {
-                                BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(err);
+                                BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(error);
                             }
                         });
                     }

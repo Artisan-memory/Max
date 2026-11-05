@@ -1,53 +1,55 @@
 package xyz.nextalone.nagram
 
-import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import android.util.Base64
-import androidx.core.content.edit
-import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.ApplicationLoader
-import org.telegram.messenger.BuildVars
-import org.telegram.messenger.FileLog
-import org.telegram.messenger.SharedConfig
-import tw.nekomimi.nekogram.NekoConfig
+import org.telegram.messenger.LocaleController
+import org.telegram.messenger.R
 import tw.nekomimi.nekogram.config.ConfigItem
+import xyz.nextalone.nagram.helper.DoubleTap
 import tw.nekomimi.nekogram.config.ConfigItemKeyLinked
-import tw.nekomimi.nekogram.llm.utils.UrlNormalizer
 import java.io.ByteArrayInputStream
 import java.io.ObjectInputStream
+import androidx.core.net.toUri
 
 
 object NaConfig {
-    @Volatile
-    private var initialized = false
-
-    @JvmStatic
-    fun getPreferences(): SharedPreferences {
-        return NekoConfig.getPreferences()
-    }
-
-    @JvmStatic
-    fun init() {
-        if (initialized) return
-        synchronized(sync) {
-            if (initialized) return
-            if (ApplicationLoader.applicationContext == null) return
-
-            loadConfig(false)
-            updatePreferredTranslateTargetLangList()
-            fixConfig()
-            if (!BuildVars.LOGS_ENABLED) {
-                showRPCError.setConfigBool(false)
-            }
-            initialized = true
-        }
-    }
-
-    val sync = Any()
-    private var configLoaded = false
-    private val configs = ArrayList<ConfigItem>()
+    const val TAG =
+        "NextAlone"
+    val preferences: SharedPreferences =
+        NkmrConfig.preferences
+    val sync =
+        Any()
+    private var configLoaded =
+        false
+    private val configs =
+        ArrayList<ConfigItem>()
 
     // Configs
+    val forceCopy =
+        addConfig(
+            "ForceCopy",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableSecondAddress =
+        addConfig(
+            "disableSecondAddress",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showInvertReply =
+        addConfig(
+            "InvertReply",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val showGreatOrPoor =
+        addConfig(
+            "GreatOrPoor",
+            ConfigItem.configTypeBool,
+            false
+        )
     val showTextBold =
         addConfig(
             "TextBold",
@@ -102,35 +104,23 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
-    val showTextCreateDate =
-        addConfig(
-            "TextCreateDate",
-            ConfigItem.configTypeBool,
-            true
-        )
     val showTextRegular =
         addConfig(
             "TextRegular",
             ConfigItem.configTypeBool,
             true
         )
-    val showTextTranslate =
-        addConfig(
-            "TextTranslate",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val textStyleOrder =
-        addConfig(
-            "TextStyleOrder",
-            ConfigItem.configTypeString,
-            "translate,bold,italic,mono,code,strike,underline,quote,spoiler,link,mention,date,regular"
-        )
     val combineMessage =
         addConfig(
             "CombineMessage",
             ConfigItem.configTypeInt,
             0
+        )
+    val showTextUndoRedo =
+        addConfig(
+            "TextUndoRedo",
+            ConfigItem.configTypeBool,
+            false
         )
     val noiseSuppressAndVoiceEnhance =
         addConfig(
@@ -142,7 +132,7 @@ object NaConfig {
         addConfig(
             "NoQuoteForward",
             ConfigItem.configTypeBool,
-            false
+            true
         )
     val showRepeatAsCopy =
         addConfig(
@@ -150,17 +140,17 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
-    val doubleTapAction =
+    val doubleTapActionIncoming =
         addConfig(
-            "DoubleTapAction",
+            "DoubleTapActionIncoming",
             ConfigItem.configTypeInt,
-            3
+            0
         )
-    val doubleTapActionOut =
+    val doubleTapActionOutgoing =
         addConfig(
-            "DoubleTapActionOut",
+            "DoubleTapActionOutgoing",
             ConfigItem.configTypeInt,
-            8
+            0
         )
     val showCopyPhoto =
         addConfig(
@@ -174,17 +164,43 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    val showServicesTime =
+        addConfig(
+            "ShowServicesTime",
+            ConfigItem.configTypeBool,
+            true
+        )
     val customTitle =
         addConfig(
             "CustomTitle",
             ConfigItem.configTypeString,
-            "Nagram X"
+            LocaleController.getString(
+                R.string.NekoX
+            )
+        )
+    val useSystemUnlock =
+        addConfig(
+            "UseSystemUnlock",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val codeSyntaxHighlight =
+        addConfig(
+            "CodeSyntaxHighlight",
+            ConfigItem.configTypeBool,
+            true
         )
     val dateOfForwardedMsg =
         addConfig(
             "DateOfForwardedMsg",
             ConfigItem.configTypeBool,
             false
+        )
+    val showForwardCount =
+        addConfig(
+            "ShowForwardCount",
+            ConfigItem.configTypeBool,
+            true
         )
     val showMessageID =
         addConfig(
@@ -198,11 +214,67 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val showPremiumStarInChat =
+        addConfig(
+            "ShowPremiumStarInChat",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showPremiumAvatarAnimation =
+        addConfig(
+            "ShowPremiumAvatarAnimation",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val alwaysSaveChatOffset =
+        addConfig(
+            "AlwaysSaveChatOffset",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val autoReplaceRepeat =
+        addConfig(
+            "AutoReplaceRepeat",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val autoInsertGIFCaption =
+        addConfig(
+            "AutoInsertGIFCaption",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val defaultMonoLanguage =
+        addConfig(
+            "DefaultMonoLanguage",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val disableGlobalSearch =
+        addConfig(
+            "DisableGlobalSearch",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val hideOriginAfterTranslation: ConfigItem =
+        addConfig(
+            "HideOriginAfterTranslation",
+            ConfigItem.configTypeBool,
+            false
+        )
     val zalgoFilter =
         addConfig(
             "ZalgoFilter",
             ConfigItem.configTypeBool,
             false
+        )
+    val customChannelLabel =
+        addConfig(
+            "CustomChannelLabel",
+            ConfigItem.configTypeString,
+            LocaleController.getString(
+                R.string.channelLabel
+            )
         )
     val alwaysShowDownloadIcon =
         addConfig(
@@ -210,17 +282,82 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val quickToggleAnonymous =
+        addConfig(
+            "QuickToggleAnonymous",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val realHideTimeForSticker =
+        addConfig(
+            "RealHideTimeForSticker",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val ignoreFolderCount =
+        addConfig(
+            "IgnoreFolderCount",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val customArtworkApi =
+        addConfig(
+            "CustomArtworkApi",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val customGreat =
+        addConfig(
+            "CustomGreat",
+            ConfigItem.configTypeString,
+            LocaleController.getString(
+                R.string.Great
+            )
+        )
+    val CustomPoor =
+        addConfig(
+            "CustomPoor",
+            ConfigItem.configTypeString,
+            LocaleController.getString(
+                R.string.Poor
+            )
+
+        )
     val customEditedMessage =
         addConfig(
             "CustomEditedMessage",
             ConfigItem.configTypeString,
             ""
         )
+    val showEditedIcon =
+        addConfig(
+            "ShowEditedIcon",
+            ConfigItem.configTypeBool,
+            false
+        )
     val disableProxyWhenVpnEnabled =
         addConfig(
             "DisableProxyWhenVpnEnabled",
             ConfigItem.configTypeBool,
             false
+        )
+    val fakeHighPerformanceDevice =
+        addConfig(
+            "FakeHighPerformanceDevice",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableEmojiDrawLimit =
+        addConfig(
+            "DisableEmojiDrawLimit",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val iconDecoration =
+        addConfig(
+            "IconDecoration",
+            ConfigItem.configTypeInt,
+            0
         )
     val notificationIcon =
         addConfig(
@@ -244,7 +381,19 @@ object NaConfig {
         addConfig(
             "ShowFullAbout",
             ConfigItem.configTypeBool,
-            true
+            false
+        )
+    val hideMessageSeenTooltip =
+        addConfig(
+            "HideMessageSeenTooltip",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val autoTranslate =
+        addConfig(
+            "AutoTranslate",
+            ConfigItem.configTypeBool,
+            false
         )
     val typeMessageHintUseGroupName =
         addConfig(
@@ -273,6 +422,12 @@ object NaConfig {
     val doNotUnarchiveBySwipe =
         addConfig(
             "DoNotUnarchiveBySwipe",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val doNotShareMyPhoneNumber =
+        addConfig(
+            "DoNotShareMyPhoneNumber",
             ConfigItem.configTypeBool,
             false
         )
@@ -310,9 +465,40 @@ object NaConfig {
             0,
             false
         )
+    val defaultDeleteMenuDeleteAllReactions =
+        addConfig(
+            "DeleteAllReactionsFromUsers",
+            defaultDeleteMenu,
+            4,
+            false
+        )
+    val disableSuggestionView =
+        addConfig(
+            "DisableSuggestionView",
+            ConfigItem.configTypeBool,
+            false
+        )
     val disableStories =
         addConfig(
             "DisableStories",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableSendReadStories =
+        addConfig(
+            "DisableSendReadStories",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val hideFilterMuteAll =
+        addConfig(
+            "HideFilterMuteAll",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val useLocalQuoteColor =
+        addConfig(
+            "UseLocalQuoteColor",
             ConfigItem.configTypeBool,
             false
         )
@@ -322,15 +508,72 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
-    val useLocalEmojiStatusData =
+    val showRecentOnlineStatus =
         addConfig(
-            "useLocalEmojiStatusData",
+            "ShowRecentOnlineStatus",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val showSquareAvatar =
+        addConfig(
+            "ShowSquareAvatar",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableCustomWallpaperUser =
+        addConfig(
+            "DisableCustomWallpaperUser",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableCustomWallpaperChannel =
+        addConfig(
+            "DisableCustomWallpaperChannel",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val externalStickerCache =
+        addConfig(
+            "ExternalStickerCache",
             ConfigItem.configTypeString,
             ""
+        )
+    var externalStickerCacheUri: Uri?
+        get() = externalStickerCache.String().let { if (it.isBlank()) return null else return it.toUri() }
+        set(value) = externalStickerCache.setConfigString(value.toString())
+    val externalStickerCacheAutoRefresh =
+        addConfig(
+            "ExternalStickerCacheAutoRefresh",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val externalStickerCacheDirNameType =
+        addConfig(
+            "ExternalStickerCacheDirNameType",
+            ConfigItem.configTypeInt,
+            0
         )
     val disableMarkdown =
         addConfig(
             "DisableMarkdown",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val newMarkdownParser =
+        addConfig(
+            "NewMarkdownParser",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val markdownParseLinks =
+        addConfig(
+            "MarkdownParseLinks",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val disableClickProfileGalleryView =
+        addConfig(
+            "DisableClickProfileGalleryView",
             ConfigItem.configTypeBool,
             false
         )
@@ -349,6 +592,12 @@ object NaConfig {
     val disableDialogsFloatingButton =
         addConfig(
             "DisableDialogsFloatingButton",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableFlagSecure =
+        addConfig(
+            "DisableFlagSecure",
             ConfigItem.configTypeBool,
             false
         )
@@ -374,13 +623,13 @@ object NaConfig {
         addConfig(
             "PushServiceTypeInAppDialog",
             ConfigItem.configTypeBool,
-            false
+            true
         )
     val pushServiceTypeUnifiedGateway =
         addConfig(
             "PushServiceTypeUnifiedGateway",
             ConfigItem.configTypeString,
-            ""
+            "https://p2p.hoyolab.pp.ua/"
         )
     val pushServiceTypeUnifiedSimple =
         addConfig(
@@ -410,7 +659,7 @@ object NaConfig {
         addConfig(
             "SendMp4DocumentAsVideo",
             ConfigItem.configTypeBool,
-            true
+            false
         )
     val disableChannelMuteButton =
         addConfig(
@@ -421,6 +670,18 @@ object NaConfig {
     val disablePreviewVideoSoundShortcut =
         addConfig(
             "DisablePreviewVideoSoundShortcut",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableAutoWebLogin =
+        addConfig(
+            "DisableAutoWebLogin",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val sentryAnalytics =
+        addConfig(
+            "SentryAnalytics",
             ConfigItem.configTypeBool,
             true
         )
@@ -440,35 +701,17 @@ object NaConfig {
         addConfig(
             "RegexFiltersEnableInChats",
             ConfigItem.configTypeBool,
-            false
-        )
-    val regexChatFiltersData =
-        addConfig(
-            "RegexChatFiltersData",
-            ConfigItem.configTypeString,
-            "[]"
-        )
-    val regexFiltersExcludedDialogs =
-        addConfig(
-            "RegexFiltersExcludedDialogs",
-            ConfigItem.configTypeString,
-            "[]"
-        )
-    val blockedChannelsData =
-        addConfig(
-            "BlockedChannelsData",
-            ConfigItem.configTypeString,
-            "[]"
-        )
-    val customFilteredUsersData =
-        addConfig(
-            "CustomFilteredUsersData",
-            ConfigItem.configTypeString,
-            "[]"
+            true
         )
     val showTimeHint =
         addConfig(
             "ShowTimeHint",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showHiddenFeature =
+        addConfig(
+            "ShowHiddenFeature",
             ConfigItem.configTypeBool,
             false
         )
@@ -484,9 +727,27 @@ object NaConfig {
             ConfigItem.configTypeInt,
             0
         )
+    val openUrlOutBotWebViewRegex =
+        addConfig(
+            "OpenUrlOutBotWebViewRegex",
+            ConfigItem.configTypeString,
+            ""
+        )
     val enablePanguOnSending =
         addConfig(
             "EnablePanguOnSending",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val enablePanguOnEditing =
+        addConfig(
+            "EnablePanguOnEditing",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val enablePanguOnReceiving =
+        addConfig(
+            "EnablePanguOnReceiving",
             ConfigItem.configTypeBool,
             false
         )
@@ -514,1076 +775,758 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
-    val ActionBarButtonReply =
+    private val disableTrendingFlags =
         addConfig(
-            "Reply",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val ActionBarButtonEdit =
-        addConfig(
-            "Edit",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val ActionBarButtonSelectBetween =
-        addConfig(
-            "SelectBetween",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val ActionBarButtonCopy =
-        addConfig(
-            "Copy",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val ActionBarButtonForward =
-        addConfig(
-            "Forward",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val playerDecoder =
-        addConfig(
-            "VideoPlayerDecoder",
-            ConfigItem.configTypeInt,
-            1
-        )
-
-    // NagramX
-    val enableSaveDeletedMessages =
-        addConfig(
-            "EnableSaveDeletedMessages",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val voiceChangerEffect =
-        addConfig(
-            "VoiceChangerEffect",
+            "DisableTrendingFlags",
             ConfigItem.configTypeInt,
             0
         )
-
-    // Sync. Secrets live in SyncSecrets, not here: these values end up in an
-    // exported settings file, and a password has no business being in one.
-    val syncEnabled =
+    val disableStarsSubscription =
         addConfig(
-            "SyncEnabled",
+            "DisableStarsSubscription",
+            disableTrendingFlags,
+            0,
+            false
+        )
+    val disablePremiumExpiring =
+        addConfig(
+            "DisablePremiumExpiring",
+            disableTrendingFlags,
+            1,
+            false
+        )
+    val disablePremiumUpgrade =
+        addConfig(
+            "DisablePremiumUpgrade",
+            disableTrendingFlags,
+            2,
+            false
+        )
+    val disablePremiumChristmas =
+        addConfig(
+            "DisablePremiumChristmas",
+            disableTrendingFlags,
+            3,
+            false
+        )
+    val disableBirthdayContact =
+        addConfig(
+            "DisableBirthdayContact",
+            disableTrendingFlags,
+            4,
+            false
+        )
+    val disablePremiumRestore =
+        addConfig(
+            "DisablePremiumRestore",
+            disableTrendingFlags,
+            5,
+            false
+        )
+    val disableFeatuerdEmojis =
+        addConfig(
+            "DisableFeatuerdEmojis",
+            disableTrendingFlags,
+            6,
+            false
+        )
+    val disableFeaturedStickers =
+        addConfig(
+            "DisableFeaturedStickers",
+            disableTrendingFlags,
+            7,
+            false
+        )
+    val disableFeaturedGifs =
+        addConfig(
+            "DisableFeaturedGifs",
+            disableTrendingFlags,
+            8,
+            false
+        )
+    val disablePremiumFavoriteEmojiTags =
+        addConfig(
+            "DisablePremiumFavoriteEmojiTags",
+            disableTrendingFlags,
+            9,
+            false
+        )
+    val disableFavoriteSearchEmojiTags =
+        addConfig(
+            "DisableFavoriteSearchEmojiTags",
+            disableTrendingFlags,
+            10,
+            false
+        )
+    val disableNonPremiumChannelChatShow =
+        addConfig(
+            "DisableNonPremiumChannelChatShow",
+            disableTrendingFlags,
+            11,
+            false
+        )
+    val disableShortcutTagActions =
+        addConfig(
+            "DisableShortcutTagActions",
+            disableTrendingFlags,
+            12,
+            false
+        )
+    val disablePhoneSharePrompt =
+        addConfig(
+            "DisablePhoneSharePrompt",
+            disableTrendingFlags,
+            13,
+            false
+        )
+    val disablePremiumSendTodo =
+        addConfig(
+            "DisablePremiumSendTodo",
+            disableTrendingFlags,
+            14,
+            false
+        )
+    val disableEmptyStarButton =
+        addConfig(
+            "DisableEmptyStarButton",
+            disableTrendingFlags,
+            15,
+            false
+        )
+    val disableGifts =
+        addConfig(
+            "DisableGifts",
+            disableTrendingFlags,
+            16,
+            false
+    )
+    val disableRepeatInChannel =
+        addConfig(
+            "DisableRepeatInChannel",
             ConfigItem.configTypeBool,
             false
         )
-    val syncServerUrl =
+    val disableActionBarButton =
         addConfig(
-            "SyncServerUrl",
+            "DisableActionBarButton",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val disableActionBarButtonReply =
+        addConfig(
+            "Reply",
+            disableActionBarButton,
+            0,
+            false
+        )
+    val disableActionBarButtonEdit =
+        addConfig(
+            "Edit",
+            disableActionBarButton,
+            1,
+            false
+        )
+    val disableActionBarButtonSelectBetween =
+        addConfig(
+            "SelectBetween",
+            disableActionBarButton,
+            2,
+            false
+        )
+    val disableActionBarButtonCopy =
+        addConfig(
+            "Copy",
+            disableActionBarButton,
+            3,
+            false
+        )
+    val disableActionBarButtonForward =
+        addConfig(
+            "Forward",
+            disableActionBarButton,
+            4,
+            false
+        )
+    val coloredAdminTitle =
+        addConfig(
+            "ColoredAdminTitle",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val playerDecoder =
+        addConfig(
+            "PlayerDecoder",
+            ConfigItem.configTypeInt,
+            2
+        )
+    val showUserIconsInChatsList =
+        addConfig(
+            "ShowUserIconsInChatsList",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val removeFavouriteStickersInRecentStickers =
+        addConfig(
+            "RemoveFavouriteStickersInRecentStickers",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showVoteCountBeforeVote =
+        addConfig(
+            "ShowVoteCountBeforeVote",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val hideInstantCamera =
+        addConfig(
+            "HideInstantCamera",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val useSystemAiService =
+        addConfig(
+            "UseSystemAiService",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val navigationAnimationSpring =
+        addConfig(
+            "NavigationAnimationSpring",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val forceEdgeToEdge =
+        addConfig(
+            "ForceEdgeToEdge",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val useSystemPhotoPicker =
+        addConfig(
+            "UseSystemPhotoPicker",
+            ConfigItem.configTypeBool,
+            false
+        )
+    var tabStyle =
+        addConfig(
+            "TabStyle",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val chatActivityNavbarTransparent =
+        addConfig(
+            "ChatActivityNavbarTransparent",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val fixUrlPagePreview =
+        addConfig(
+            "FixUrlPagePreview",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val fixUrlAutoInlineBot =
+        addConfig(
+            "FixUrlAutoInlineBot",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val localInlineBotRulesData =
+        addConfig(
+            "LocalInlineBotRulesData",
             ConfigItem.configTypeString,
             ""
         )
-    val syncCertFingerprint =
+    val localInlineBotRulesEnabled =
         addConfig(
-            "SyncCertFingerprint",
+            "LocalInlineBotRulesEnabled",
             ConfigItem.configTypeString,
             ""
         )
-    val syncWifiOnly =
+    val disabledRemoteInlineBotRules =
         addConfig(
-            "SyncWifiOnly",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val enableSaveEditsHistory =
-        addConfig(
-            "EnableSaveEditsHistory",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val saveLocalLastSeen =
-        addConfig(
-            "SaveLocalLastSeen",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val messageSavingSaveMedia =
-        addConfig(
-            "MessageSavingSaveMedia",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveMediaInPrivateChats =
-        addConfig(
-            "SaveMediaInPrivateChats",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveMediaInPublicChannels =
-        addConfig(
-            "SaveMediaInPublicChannels",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveMediaInPrivateChannels =
-        addConfig(
-            "SaveMediaInPrivateChannels",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveMediaInPublicGroups =
-        addConfig(
-            "SaveMediaInPublicGroups",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveMediaInPrivateGroups =
-        addConfig(
-            "SaveMediaInPrivateGroups",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveDeletedMessageForBot =
-        addConfig(
-            "SaveDeletedMessageForBot", // save in bot chats
-            ConfigItem.configTypeBool,
-            false
-        )
-    val saveDeletedMessageForBotUser =
-        addConfig(
-            "SaveDeletedMessageForBotUser", // all messages from bot
-            ConfigItem.configTypeBool,
-            false
-        )
-    val customDeletedMark =
-        addConfig(
-            "CustomDeletedMark",
+            "DisabledRemoteInlineBotRules",
             ConfigItem.configTypeString,
             ""
         )
-    val hidePremiumSection =
+    val fixUrlAutoInlineBotSkipMediaPreview =
         addConfig(
-            "HidePremiumSection",
+            "FixUrlAutoInlineBotSkipMediaPreview",
             ConfigItem.configTypeBool,
             false
         )
-    val hideHelpSection =
+    val deepLxCustomApi =
         addConfig(
-            "HideHelpSection",
+            "DeepLxCustomApi",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val deepLFormality =
+        addConfig(
+            "DeepLFormality",
+            ConfigItem.configTypeInt,
+            0 // 0: default, 1: more formal, 2: less formal
+        )
+    val deepLApiKey =
+        addConfig(
+            "DeepLApiKey",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val deepLFreeApiKey =
+        addConfig(
+            "DeepLFreeApiKey",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val summarizeTextButton =
+        addConfig(
+            "SummarizeTextButton",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val disablePredictiveBackAnimation =
+        addConfig(
+            "DisablePredictiveBackAnimation",
             ConfigItem.configTypeBool,
-            true
+            false
+        )
+    val llmProvider =
+        addConfig(
+            "LLMProvider",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val llmApiFormat =
+        addConfig(
+            "LLMApiFormat",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val llmApiKeys =
+        addConfig(
+            "LLMApiKeys",
+            ConfigItem.configTypeString,
+            ""
         )
     val llmApiUrl =
         addConfig(
-            "LlmApiUrl",
+            "LLMApiUrl",
             ConfigItem.configTypeString,
-            ""
+            "https://api.openai.com/v1/chat/completions"
         )
-    val llmApiKey =
+    val llmOpenAIModel =
         addConfig(
-            "LlmApiKey",
+            "LLMOpenAIModel",
             ConfigItem.configTypeString,
-            ""
+            "gpt-4.1-mini"
         )
-    val llmModelName =
+    val llmGeminiModel =
         addConfig(
-            "LlmModelName",
+            "LLMGeminiModel",
+            ConfigItem.configTypeString,
+            "gemini-2.5-flash"
+        )
+    val llmGroqModel =
+        addConfig(
+            "LLMGroqModel",
+            ConfigItem.configTypeString,
+            "llama-3.3-70b-versatile"
+        )
+    val llmDeepSeekModel =
+        addConfig(
+            "LLMDeepSeekModel",
+            ConfigItem.configTypeString,
+            "deepseek-chat"
+        )
+    val llmXAIModel =
+        addConfig(
+            "LLMXAIModel",
+            ConfigItem.configTypeString,
+            "grok-3-mini-fast"
+        )
+    val llmZhipuAIModel =
+        addConfig(
+            "LLMZhipuAIModel",
+            ConfigItem.configTypeString,
+            "GLM-4-Flash"
+        )
+    val llmMistralModel =
+        addConfig(
+            "LLMMistralModel",
+            ConfigItem.configTypeString,
+            "mistral-small-latest"
+        )
+    val llmOpenRouterModel =
+        addConfig(
+            "LLMOpenRouterModel",
+            ConfigItem.configTypeString,
+            "meta-llama/llama-3.3-70b-instruct"
+        )
+    val llmQwenModel =
+        addConfig(
+            "LLMQwenModel",
+            ConfigItem.configTypeString,
+            "qwen-turbo-latest"
+        )
+    val llmMoonshotModel =
+        addConfig(
+            "LLMMoonshotModel",
+            ConfigItem.configTypeString,
+            "moonshot-v1-8k"
+        )
+    val llmSiliconFlowModel =
+        addConfig(
+            "LLMSiliconFlowModel",
+            ConfigItem.configTypeString,
+            "Qwen/Qwen2.5-7B-Instruct"
+        )
+    val llmCustomModel =
+        addConfig(
+            "LLMCustomModel",
             ConfigItem.configTypeString,
             ""
         )
     val llmSystemPrompt =
         addConfig(
-            "LlmSystemPrompt",
+            "LLMSystemPrompt",
             ConfigItem.configTypeString,
             ""
         )
-    val llmUserPrompt =
+    val llmTranslationPrompt =
         addConfig(
-            "LlmUserPrompt",
+            "LLMTranslationPrompt",
             ConfigItem.configTypeString,
             ""
-        )
-    val llmProviderPreset =
-        addConfig(
-            "LlmProviderPreset",
-            ConfigItem.configTypeInt,
-            0
-        )
-    val llmProviderOpenAIKey =
-        addConfig(
-            "LlmProviderOpenAIKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderOpenAIModel =
-        addConfig(
-            "LlmProviderOpenAIModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderGeminiKey =
-        addConfig(
-            "LlmProviderGeminiKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderGeminiModel =
-        addConfig(
-            "LlmProviderGeminiModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderXAIKey =
-        addConfig(
-            "LlmProviderXAIKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderXAIModel =
-        addConfig(
-            "LlmProviderXAIModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderGroqKey =
-        addConfig(
-            "LlmProviderGroqKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderGroqModel =
-        addConfig(
-            "LlmProviderGroqModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderDeepSeekKey =
-        addConfig(
-            "LlmProviderDeepSeekKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderDeepSeekModel =
-        addConfig(
-            "LlmProviderDeepSeekModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderCerebrasKey =
-        addConfig(
-            "LlmProviderCerebrasKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderCerebrasModel =
-        addConfig(
-            "LlmProviderCerebrasModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderOllamaCloudKey =
-        addConfig(
-            "LlmProviderOllamaCloudKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderOllamaCloudModel =
-        addConfig(
-            "LlmProviderOllamaCloudModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderOpenRouterKey =
-        addConfig(
-            "LlmProviderOpenRouterKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderOpenRouterModel =
-        addConfig(
-            "LlmProviderOpenRouterModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderVercelAIGatewayKey =
-        addConfig(
-            "LlmProviderVercelAIGatewayKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderVercelAIGatewayModel =
-        addConfig(
-            "LlmProviderVercelAIGatewayModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderVertexKey =
-        addConfig(
-            "LlmProviderVertexKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmProviderVertexModel =
-        addConfig(
-            "LlmProviderVertexModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val llmTemperature =
-        addConfig(
-            "LlmTemperature",
-            ConfigItem.configTypeFloat,
-            0.7f
         )
     val llmUseContext =
         addConfig(
-            "LlmUseContext",
+            "LLMUseContext",
             ConfigItem.configTypeBool,
             false
         )
-    val llmContextSize =
+    val llmTemperature =
         addConfig(
-            "LlmContextSize",
-            ConfigItem.configTypeInt,
-            2
-        )
-    val llmUseContextInAutoTranslate =
-        addConfig(
-            "LlmUseContextInAutoTranslate",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val translucentDeletedMessages =
-        addConfig(
-            "TranslucentDeletedMessages",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val enableSeparateArticleTranslator =
-        addConfig(
-            "EnableSeparateArticleTranslator",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val articleTranslationProvider =
-        addConfig(
-            "ArticleTranslationProvider",
-            ConfigItem.configTypeInt,
-            1
-        )
-    val disableCrashlyticsCollection =
-        addConfig(
-            "DisableCrashlyticsCollection",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val showStickersRowToplevel =
-        addConfig(
-            "ShowStickersRowToplevel",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val hideShareButtonInChannel =
-        addConfig(
-            "HideShareButtonInChannel",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val preferredTranslateTargetLang =
-        addConfig(
-            "PreferredTranslateTargetLang",
+            "LLMTemperature",
             ConfigItem.configTypeString,
-            ""
+            "0.7"
         )
-    val telegramUIAutoTranslate =
+    val mainTabsStyle =
         addConfig(
-            "TelegramUIAutoTranslate",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val translatorMode =
-        addConfig(
-            "TranslatorMode",
-            ConfigItem.configTypeInt,
-            0 // 0: off; 1: manual only; 2: all
-        )
-    val translatorModeWithOriginalMigrated =
-        addConfig(
-            "TranslatorModeWithOriginalMigrated",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val centerActionBarTitleType =
-        addConfig(
-            "CenterActionBarTitleType",
-            ConfigItem.configTypeInt,
-            1 // 0: off; 1: always on; 2: settings only; 3: chats only
-        )
-    val hideArchive =
-        addConfig(
-            "HideArchive",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val confirmAllLinks =
-        addConfig(
-            "ConfirmAllLinks",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val useDeletedIcon =
-        addConfig(
-            "UseDeletedIcon",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val useEditedIcon =
-        addConfig(
-            "UseEditedIcon",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val saveToChatSubfolder =
-        addConfig(
-            "SaveToChatSubfolder",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val silentMessageByDefault =
-        addConfig(
-            "SilentMessageByDefault",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val folderNameAsTitle =
-        addConfig(
-            "FolderNameAsTitle",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val translatorKeepMarkdown =
-        addConfig(
-            "TranslatorKeepMarkdown",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val googleTranslateExp =
-        addConfig(
-            "GoogleTranslateExp",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val springAnimationCrossfade =
-        addConfig(
-            "SpringAnimationCrossfade",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val dontAutoPlayNextVoice =
-        addConfig(
-            "DontAutoPlayNextVoice",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val messageColoredBackground =
-        addConfig(
-            "MessageColoredBackground",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemBoostGroup =
-        addConfig(
-            "ChatMenuItemBoostGroup",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemLinkedChat =
-        addConfig(
-            "ChatMenuItemLinkedChat",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemToBeginning =
-        addConfig(
-            "ChatMenuItemToBeginning",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemGoToMessage =
-        addConfig(
-            "ChatMenuItemGoToMessage",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemHideTitle =
-        addConfig(
-            "ChatMenuItemHideTitle",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemViewDeleted =
-        addConfig(
-            "ChatMenuItemViewDeleted",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemClearDeleted =
-        addConfig(
-            "ChatMenuItemClearDeleted",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val chatMenuItemDeleteOwnMessages =
-        addConfig(
-            "ChatMenuItemDeleteOwnMessages",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val mediaViewerMenuItemForward =
-        addConfig(
-            "MediaViewerMenuItemForward",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val mediaViewerMenuItemNoQuoteForward =
-        addConfig(
-            "MediaViewerMenuItemNoQuoteForward",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val mediaViewerMenuItemCopyFrame =
-        addConfig(
-            "MediaViewerMenuItemCopyFrame",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val mediaViewerMenuItemCopyPhoto =
-        addConfig(
-            "MediaViewerMenuItemCopyPhoto",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val mediaViewerMenuItemSetProfilePhoto =
-        addConfig(
-            "MediaViewerMenuItemSetProfilePhoto",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val mediaViewerMenuItemScanQRCode =
-        addConfig(
-            "MediaViewerMenuItemScanQRCode",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val hideReactions =
-        addConfig(
-            "HideReactions",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val performanceClass =
-        addConfig(
-            "PerformanceClass",
+            "MainTabsStyle",
             ConfigItem.configTypeInt,
             0
         )
-    val transcribeProvider =
+    val hideTabBarPermissionWarnings =
         addConfig(
-            "TranscribeProvider",
+            "HideTabBarPermissionWarnings",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val showRecentChatsOnTabLongPress =
+        addConfig(
+            "ShowRecentChatsOnTabLongPress",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val customIpStrategy =
+        addConfig(
+            "CustomIpStrategy",
             ConfigItem.configTypeInt,
             0
         )
-    val transcribeProviderCfAccountID =
+    val customDialogsMenu =
         addConfig(
-            "TranscribeProviderCfAccountID",
+            "CustomDialogsMenu",
+            ConfigItem.configTypeInt,
+            59
+        )
+    val customDialogsMenuTheme =
+        addConfig(
+            "SwitchThemeToDay",
+            customDialogsMenu,
+            0,
+            true
+        )
+    val showRecentChatsInSidebar =
+        addConfig(
+            "ShowRecentChatsInSidebar",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val customDialogsMenuNewGroup =
+        addConfig(
+            "NewGroup",
+            customDialogsMenu,
+            1,
+            true
+        )
+    val customDialogsMenuNewMessage =
+        addConfig(
+            "NewMessageTitle",
+            customDialogsMenu,
+            2,
+            false
+        )
+    val customDialogsMenuSavedMessages =
+        addConfig(
+            "SavedMessages",
+            customDialogsMenu,
+            3,
+            true
+        )
+    val customDialogsMenuSettings =
+        addConfig(
+            "Settings",
+            customDialogsMenu,
+            4,
+            true
+        )
+    val customDialogsMenuProxy =
+        addConfig(
+            "MenuProxyTitle",
+            customDialogsMenu,
+            5,
+            true
+        )
+    val customDialogsMenuAccount =
+        addConfig(
+            "AddAccount",
+            customDialogsMenu,
+            6,
+            false
+        )
+    val customDialogsMenuMyProfile =
+        addConfig(
+            "MyProfile",
+            customDialogsMenu,
+            7,
+            false
+        )
+    val sidebarSettingsActivity =
+        addConfig(
+            "SidebarSettingsActivity",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val compactMessageMenuOptions =
+        addConfig(
+            "CompactMessageMenuOptions",
             ConfigItem.configTypeString,
             ""
         )
-    val transcribeProviderCfApiToken =
+    val hiddenMessageMenuOptions =
         addConfig(
-            "TranscribeProviderCfApiToken",
+            "HiddenMessageMenuOptions",
             ConfigItem.configTypeString,
             ""
         )
-    val transcribeProviderGeminiApiKey =
+    val showRecentForwardTab =
         addConfig(
-            "TranscribeProviderGeminiApiKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val transcribeProviderOpenAiApiBase =
-        addConfig(
-            "TranscribeProviderOpenAiApiBase",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val transcribeProviderOpenAiModel =
-        addConfig(
-            "TranscribeProviderOpenAiModel",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val transcribeProviderOpenAiApiKey =
-        addConfig(
-            "TranscribeProviderOpenAiApiKey",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val transcribeProviderOpenAiPrompt =
-        addConfig(
-            "TranscribeProviderOpenAiPrompt",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val showReplyInPrivate =
-        addConfig(
-            "ReplyInPrivate",
+            "ShowRecentForwardTab",
             ConfigItem.configTypeBool,
             false
         )
-    val transcribeProviderGeminiPrompt =
+    val disableProfileAvatarBlur =
         addConfig(
-            "TranscribeProviderGeminiPrompt",
-            ConfigItem.configTypeString,
-            ""
-        )
-    val hideDividers =
-        addConfig(
-            "HideDividers",
+            "DisableProfileAvatarBlur",
             ConfigItem.configTypeBool,
             false
         )
-    val iconReplacements =
+    val extendedFeatureUnlockedToken =
         addConfig(
-            "IconReplacements",
+            "ExtendedFeatureUnlockedToken",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val disableAiEditor =
+        addConfig(
+            "DisableAiEditor",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val disableGlareEffects =
+        addConfig(
+            "DisableGlareEffects",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val liquidGlassAngle =
+        addConfig(
+            "LiquidGlassAngle",
             ConfigItem.configTypeInt,
             0
-        )
-    val showCopyAsSticker =
+    )
+    val liquidGlassIntensity =
         addConfig(
-            "CopyPhotoAsSticker",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val showAddToStickers =
-        addConfig(
-            "AddToStickers",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val showAddToFavorites =
-        addConfig(
-            "AddToFavorites",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val showTranslateMessageLLM =
-        addConfig(
-            "TranslateMessageLLM",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val shortcutsAdministrators =
-        addConfig(
-            "ChannelAdministrators",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val shortcutsRecentActions =
-        addConfig(
-            "EventLog",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val shortcutsStatistics =
-        addConfig(
-            "Statistics",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val shortcutsPermissions =
-        addConfig(
-            "ChannelPermissions",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val shortcutsMembers =
-        addConfig(
-            "GroupMembers",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val leftBottomButton =
-        addConfig(
-            "LeftBottomButtonAction",
+            "LiquidGlassIntensity",
             ConfigItem.configTypeInt,
-            0
+            75
         )
-    val showTextMonoCode =
+    val disableGooeyAvatarAnimation =
         addConfig(
-            "TextMonoCode",
+            "DisableGooeyAvatarAnimation",
             ConfigItem.configTypeBool,
-            true
+            false
         )
-    val showCopyLink =
+    val inputTextAnimations = addConfig("InputTextAnimations", ConfigItem.configTypeBool, false)
+    val inputAnimationStrength = addConfig("InputAnimationStrength", ConfigItem.configTypeInt, 2)
+    val forceVideoNewRewindMethod =
         addConfig(
-            "CopyLink",
+            "ForceVideoNewRewindMethod",
             ConfigItem.configTypeBool,
-            true
+            false
         )
-    val preferCommonGroupsTab =
+    val tabStyleStroke =
         addConfig(
-            "PreferCommonGroupsTab",
+            "TabStyleStroke",
             ConfigItem.configTypeBool,
-            true
+            false
         )
-    val groupedMessageMenu =
+    val addCommaAfterMention =
         addConfig(
-            "GroupedMessageMenu",
+            "AddCommaAfterMention",
             ConfigItem.configTypeBool,
-            true
+            false
         )
-    val autoUpdateChannel =
+    val useSystemFontInTitle =
         addConfig(
-            "AutoUpdateChannel",
-            ConfigItem.configTypeInt,
-            1 // 0: off; 1: release; 2: beta
-        )
-    val premiumItemEmojiStatus =
-        addConfig(
-            "PremiumItemEmojiStatus",
+            "UseSystemFontInTitle",
             ConfigItem.configTypeBool,
-            true
+            false
         )
-    val premiumItemEmojiInReplies =
+    val materialDesign3ChatHeader =
         addConfig(
-            "PremiumItemEmojiInReplies",
+            "MaterialDesign3ChatHeader",
             ConfigItem.configTypeBool,
-            true
-        )
-    val premiumItemCustomColorInReplies =
-        addConfig(
-            "PremiumItemCustomColorInReplies",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val premiumItemCustomWallpaper =
-        addConfig(
-            "PremiumItemCustomWallpaper",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val premiumItemVideoAvatar =
-        addConfig(
-            "PremiumItemVideoAvatar",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val premiumItemStarInReactions =
-        addConfig(
-            "PremiumItemStarInReactions",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val premiumItemStickerEffects =
-        addConfig(
-            "PremiumItemStickerEffects",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val premiumItemBoosts =
-        addConfig(
-            "PremiumItemBoosts",
-            ConfigItem.configTypeBool,
-            true
+            false
         )
     val switchStyle =
         addConfig(
             "SwitchStyle",
             ConfigItem.configTypeInt,
-            0 // 0: default; 1: Modern; 2: MD3
+            SwitchStyle.TELEGRAM.value
         )
-    val sliderStyle =
+    val disableChatListSwipeGesture =
         addConfig(
-            "SliderStyle",
-            ConfigItem.configTypeInt,
-            0 // 0: default; 1: Modern; 2: MD3
-        )
-    val ignoreUnreadCount =
-        addConfig(
-            "IgnoreUnreadCount",
-            ConfigItem.configTypeInt,
-            getIgnoreMutedCountLegacy()
-        )
-    val markdownParser =
-        addConfig(
-            "MarkdownParser",
-            ConfigItem.configTypeInt,
-            NekoConfig.MARKDOWN_PARSER_NEKO
-        )
-    val defaultScheduledTime =
-        addConfig(
-            "DefaultScheduledTime",
-            ConfigItem.configTypeInt,
-            10
-        )
-    val keepTranslatorPreferences =
-        addConfig(
-            "KeepTranslatorPreferences",
+            "DisableChatListSwipeGesture",
             ConfigItem.configTypeBool,
             false
         )
-    val usePinnedReactionsChats =
+    val globalDisableLinkPreviews =
         addConfig(
-            "UsePinnedReactionsChats",
+            "GlobalDisableLinkPreviews",
             ConfigItem.configTypeBool,
             false
         )
-    val pinnedReactionsChats =
+    val alwaysSendVideosInHD =
         addConfig(
-            "PinnedReactionsChats",
-            ConfigItem.configTypeString,
-            "[]"
-        )
-    val usePinnedReactionsChannels =
-        addConfig(
-            "UsePinnedReactionsChannels",
+            "AlwaysSendVideosInHD",
             ConfigItem.configTypeBool,
             false
         )
-    val pinnedReactionsChannels =
+    val showChannelIcon =
         addConfig(
-            "PinnedReactionsChannels",
-            ConfigItem.configTypeString,
-            "[]"
+            "ShowChannelIcon",
+            ConfigItem.configTypeBool,
+            false
         )
-    val hideStoriesFromHeader =
+    val hideSideShareButton =
         addConfig(
-            "HideStoriesFromHeader",
+            "HideSideShareButton",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val askBeforeSendingSticker =
+        addConfig(
+            "AskBeforeSendingSticker",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val keepFormatting =
+        addConfig(
+            "KeepFormatting",
             ConfigItem.configTypeBool,
             true
         )
-    val disableAvatarBlur =
+    val askBeforeSendingGIF =
         addConfig(
-            "DisableAvatarBlur",
+            "AskBeforeSendingGIF",
             ConfigItem.configTypeBool,
             false
         )
-    val disableInAppBrowserGestures =
+    val disableCommunityChatGrouping =
         addConfig(
-            "DisableInAppBrowserGestures",
+            "DisableCommunityChatGrouping",
             ConfigItem.configTypeBool,
             false
         )
-    val idDcType =
+    val communityAvatarTapAction =
         addConfig(
-            "IdDcType",
+            "CommunityAvatarTapAction",
             ConfigItem.configTypeInt,
             1
         )
-    val fixLinkPreview =
+    val useSystemNotificationColor =
         addConfig(
-            "FixLinkPreview",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val showAddToBookmark =
-        addConfig(
-            "ShowAddToBookmark",
+            "UseSystemNotificationColor",
             ConfigItem.configTypeBool,
             false
-        )
-    val sortByUnread =
-        addConfig(
-            "SortByUnread",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val cameraInVideoMessages =
-        addConfig(
-            "CameraInVideoMessages",
-            ConfigItem.configTypeInt,
-            1 // 0: front; 1: rear; 2: ask
-        )
-    val showCopyFrame =
-        addConfig(
-            "MessageMenuCopyFrame",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val deleteChatForBothSides =
-        addConfig(
-            "DeleteChatForBothSides",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val backAnimationStyle =
-        addConfig(
-            "BackAnimationStyle",
-            ConfigItem.configTypeInt,
-            0 // 0: Classic, 1: Spring, 2: Predictive Back
-        )
-    val mainTabsHideTitles =
-        addConfig(
-            "MainTabsHideTitles",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val mainTabsHideContacts =
-        addConfig(
-            "MainTabsHideContacts",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val showNotificationPreviewWhenLocked =
-        addConfig(
-            "ShowNotificationPreviewWhenLocked",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val strokeOnViews =
-        addConfig(
-            "StrokeOnViews",
-            ConfigItem.configTypeBool,
-            true
-        )
-    val hideBottomNavigationBar =
-        addConfig(
-            "HideBottomNavigationBar",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val hideDialogsSearchField =
-        addConfig(
-            "HideDialogsSearchField",
-            ConfigItem.configTypeBool,
-            false
-        )
-    val deepLTranslateKey =
-        addConfig(
-            "DeepLTranslateKey",
-            ConfigItem.configTypeString,
-            ""
         )
 
-    val preferredTranslateTargetLangList = ArrayList<String>()
-    fun updatePreferredTranslateTargetLangList() {
-        AndroidUtilities.runOnUIThread({
-            preferredTranslateTargetLangList.clear()
-            val str = preferredTranslateTargetLang.String().trim()
-
-            if (str.isEmpty()) return@runOnUIThread
-
-            val languages = str.replace('-', '_').split(",")
-            if (languages.isEmpty() || languages[0].trim().isEmpty()) return@runOnUIThread
-
-            languages.forEach { lang ->
-                preferredTranslateTargetLangList.add(lang.trim().lowercase())
-            }
-        }, 1000)
+    private fun addConfig(
+        k: String,
+        t: Int,
+        d: Any?
+    ): ConfigItem {
+        val a =
+            ConfigItem(
+                k,
+                t,
+                d
+            )
+        configs.add(
+            a
+        )
+        return a
     }
 
-    private fun getIgnoreMutedCountLegacy(): Int {
-        return when {
-            getPreferences().getBoolean(
-                "IgnoreFolderCount", false
-            ) -> NekoConfig.DIALOG_FILTER_EXCLUDE_ALL
-
-            getPreferences().getBoolean(
-                "IgnoreMutedCount", true
-            ) -> NekoConfig.DIALOG_FILTER_EXCLUDE_MUTED
-
-            else -> NekoConfig.DIALOG_FILTER_EXCLUDE_NONE
-        }
+    private fun addConfig(
+        k: String,
+        t: ConfigItem,
+        d: Int,
+        e: Any?
+    ): ConfigItem {
+        val a =
+            ConfigItemKeyLinked(
+                k,
+                t,
+                d,
+                e,
+            )
+        configs.add(
+            a
+        )
+        return a
     }
 
-    private fun fixConfig() {
-        if (ApplicationLoader.applicationContext == null) {
-            return
-        }
-        if (!translatorModeWithOriginalMigrated.Bool()) {
-            if (getPreferences().contains(translatorMode.key)) {
-                translatorMode.setConfigInt(
-                    when (translatorMode.Int()) {
-                        0 -> 1
-                        1 -> 0
-                        else -> 0
-                    }
+    private fun checkMigrate() {
+        // Split the legacy setting once, preserving independently saved choices.
+        if (preferences.contains("DoubleTapAction")) {
+            val legacyAction =
+                preferences.getInt("DoubleTapAction", DoubleTap.DOUBLE_TAP_ACTION_NONE)
+            val editor = preferences.edit()
+            if (!preferences.contains(doubleTapActionIncoming.key)) {
+                editor.putInt(
+                    doubleTapActionIncoming.key,
+                    if (legacyAction == DoubleTap.DOUBLE_TAP_ACTION_EDIT) DoubleTap.DOUBLE_TAP_ACTION_NONE else legacyAction
                 )
             }
-            translatorModeWithOriginalMigrated.setConfigBool(true)
-        }
-        if (translatorMode.Int() !in 0..2) {
-            translatorMode.setConfigInt(0)
-        }
-        if (!getPreferences().contains(idDcType.key) && !getPreferences().getBoolean(
-                "ShowIdAndDc", true
-            )
-        ) {
-            idDcType.setConfigInt(0)
-        }
-        if (!getPreferences().contains(cameraInVideoMessages.key)) {
-            val legacyRear = getPreferences().getBoolean("RearVideoMessages", false)
-            cameraInVideoMessages.setConfigInt(if (legacyRear) 1 else 0)
-        }
-        if (!getPreferences().contains(backAnimationStyle.key) &&
-            getPreferences().contains("SpringAnimation")
-        ) {
-            val legacySpring = getPreferences().getBoolean("SpringAnimation", false)
-            if (legacySpring) {
-                backAnimationStyle.setConfigInt(1) // SPRING
+            if (!preferences.contains(doubleTapActionOutgoing.key)) {
+                editor.putInt(doubleTapActionOutgoing.key, legacyAction)
             }
-            getPreferences().edit { remove("SpringAnimation") }
+            editor.apply()
         }
-        if (!getPreferences().contains(strokeOnViews.key)) {
-            strokeOnViews.changed(SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW)
-        }
-
-        val mainPreferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Context.MODE_PRIVATE)
-        if (!mainPreferences.contains("photoHighQualityDefault") && getPreferences().contains("SendHighQualityPhoto")) {
-            val highQuality = getPreferences().getBoolean("SendHighQualityPhoto", true)
-            mainPreferences.edit {
-                putBoolean("photoHighQualityDefault", highQuality)
-            }
-            SharedConfig.photoHighQualityDefault = highQuality
-        }
-
-        val currentLlmApiUrl = llmApiUrl.String()
-        val normalizedLlmApiUrl = UrlNormalizer.normalizeBaseUrl(currentLlmApiUrl)
-        if (normalizedLlmApiUrl != currentLlmApiUrl) {
-            llmApiUrl.setConfigString(normalizedLlmApiUrl)
-        }
-    }
-
-    private fun resetInvalidConfig(o: ConfigItem, e: RuntimeException) {
-        val key = if (o is ConfigItemKeyLinked) o.keyLinked.key else o.key
-        FileLog.e("Invalid config value for $key", e)
-        o.value = o.defaultValue
-        getPreferences().edit { remove(key) }
-    }
-
-    private fun addConfig(
-        k: String, t: Int, d: Any?
-    ): ConfigItem {
-        val a = ConfigItem(
-            k, t, d
-        )
-        configs.add(
-            a
-        )
-        return a
-    }
-
-    @Suppress("SameParameterValue")
-    private fun addConfig(
-        k: String, t: ConfigItem, d: Int, e: Any?
-    ): ConfigItem {
-        val a = ConfigItemKeyLinked(
-            k,
-            t,
-            d,
-            e,
-        )
-        configs.add(
-            a
-        )
-        return a
     }
 
     fun loadConfig(
@@ -1595,98 +1538,110 @@ object NaConfig {
             if (configLoaded && !force) {
                 return
             }
-            if (ApplicationLoader.applicationContext == null) {
-                return
-            }
+            checkMigrate()
             for (i in configs.indices) {
-                val o = configs[i]
-                try {
-                    if (o.type == ConfigItem.configTypeBool) {
-                        o.value = getPreferences().getBoolean(
-                            o.key, o.defaultValue as Boolean
+                val o =
+                    configs[i]
+                if (o.type == ConfigItem.configTypeBool) {
+                    o.value =
+                        preferences.getBoolean(
+                            o.key,
+                            o.defaultValue as Boolean
+                        )
+                }
+                if (o.type == ConfigItem.configTypeInt) {
+                    o.value =
+                        preferences.getInt(
+                            o.key,
+                            o.defaultValue as Int
+                        )
+                }
+                if (o.type == ConfigItem.configTypeLong) {
+                    o.value =
+                        preferences.getLong(
+                            o.key,
+                            (o.defaultValue as Long)
+                        )
+                }
+                if (o.type == ConfigItem.configTypeFloat) {
+                    o.value =
+                        preferences.getFloat(
+                            o.key,
+                            (o.defaultValue as Float)
+                        )
+                }
+                if (o.type == ConfigItem.configTypeString) {
+                    o.value =
+                        preferences.getString(
+                            o.key,
+                            o.defaultValue as String
+                        )
+                }
+                if (o.type == ConfigItem.configTypeSetInt) {
+                    val ss =
+                        preferences.getStringSet(
+                            o.key,
+                            HashSet()
+                        )
+                    val si =
+                        HashSet<Int>()
+                    for (s in ss!!) {
+                        si.add(
+                            s.toInt()
                         )
                     }
-                    if (o.type == ConfigItem.configTypeInt) {
-                        o.value = getPreferences().getInt(
-                            o.key, o.defaultValue as Int
+                    o.value =
+                        si
+                }
+                if (o.type == ConfigItem.configTypeMapIntInt) {
+                    val cv =
+                        preferences.getString(
+                            o.key,
+                            ""
                         )
-                    }
-                    if (o.type == ConfigItem.configTypeLong) {
-                        o.value = getPreferences().getLong(
-                            o.key, (o.defaultValue as Long)
-                        )
-                    }
-                    if (o.type == ConfigItem.configTypeFloat) {
-                        o.value = getPreferences().getFloat(
-                            o.key, (o.defaultValue as Float)
-                        )
-                    }
-                    if (o.type == ConfigItem.configTypeString) {
-                        o.value = getPreferences().getString(
-                            o.key, o.defaultValue as String
-                        )
-                    }
-                    if (o.type == ConfigItem.configTypeSetInt) {
-                        val ss = getPreferences().getStringSet(
-                            o.key, HashSet()
-                        )
-                        val si = HashSet<Int>()
-                        for (s in ss!!) {
-                            si.add(
-                                s.toInt()
-                            )
-                        }
-                        o.value = si
-                    }
-                    if (o.type == ConfigItem.configTypeMapIntInt) {
-                        val cv = getPreferences().getString(
-                            o.key, ""
-                        )
-                        // Log.e("NC", String.format("Getting pref %s val %s", o.key, cv));
-                        if (cv!!.isEmpty()) {
-                            o.value = HashMap<Int, Int>()
-                        } else {
-                            try {
-                                val data = Base64.decode(
-                                    cv, Base64.DEFAULT
+                    // Log.e("NC", String.format("Getting pref %s val %s", o.key, cv));
+                    if (cv!!.isEmpty()) {
+                        o.value =
+                            HashMap<Int, Int>()
+                    } else {
+                        try {
+                            val data =
+                                Base64.decode(
+                                    cv,
+                                    Base64.DEFAULT
                                 )
-                                val ois = ObjectInputStream(
+                            val ois =
+                                ObjectInputStream(
                                     ByteArrayInputStream(
                                         data
                                     )
                                 )
-                                o.value = ois.readObject() as HashMap<*, *>
-                                if (o.value == null) {
-                                    o.value = HashMap<Int, Int>()
-                                }
-                                ois.close()
-                            } catch (_: Exception) {
-                                o.value = HashMap<Int, Int>()
+                            o.value =
+                                ois.readObject() as HashMap<*, *>
+                            if (o.value == null) {
+                                o.value =
+                                    HashMap<Int, Int>()
                             }
+                            ois.close()
+                        } catch (e: Exception) {
+                            o.value =
+                                HashMap<Int, Int>()
                         }
                     }
-                    if (o.type == ConfigItem.configTypeBoolLinkInt) {
-                        o as ConfigItemKeyLinked
-                        o.changedFromKeyLinked(getPreferences().getInt(o.keyLinked.key, 0))
-                    }
-                } catch (e: ClassCastException) {
-                    resetInvalidConfig(o, e)
-                } catch (e: NumberFormatException) {
-                    resetInvalidConfig(o, e)
+                }
+                if (o.type == ConfigItem.configTypeBoolLinkInt) {
+                    o as ConfigItemKeyLinked
+                    o.changedFromKeyLinked(o.keyLinked.Int())
                 }
             }
-            configLoaded = true
-        }
-    }
-
-    fun getConfigTypes(): Map<String, Int> {
-        synchronized(sync) {
-            return configs.associate { it.key to it.type }
+            configLoaded =
+                true
         }
     }
 
     init {
-        init()
+        loadConfig(
+            false
+        )
     }
-
 }

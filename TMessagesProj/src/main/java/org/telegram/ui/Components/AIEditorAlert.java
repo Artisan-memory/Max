@@ -51,7 +51,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AiTonesController;
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.CodeHighlighting;
+import org.telegram.utils.code.highlight.CodeHighlighting;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
@@ -94,8 +94,6 @@ import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.Stories.recorder.HintView2;
 
 import java.util.ArrayList;
-
-import xyz.nextalone.nagram.NaConfig;
 
 public class AIEditorAlert extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
 
@@ -660,19 +658,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         closeView.setScaleY(lerp(0.6f, 1.0f, 1.0f - alpha));
     }
 
-    @Override
-    protected void onPreDraw(Canvas canvas, int top, float progressToFullView) {
-        super.onPreDraw(canvas, top, progressToFullView);
-        if (!NaConfig.INSTANCE.getCenterActionBarTitle().Bool() || NaConfig.INSTANCE.getCenterActionBarTitleType().Int() == 3) {
-            return;
-        }
-        final SimpleTextView titleTextView = actionBar.getTitleTextView();
-        if (titleTextView == null) {
-            return;
-        }
-        titleTextView.setTranslationX((actionBar.getMeasuredWidth() - titleTextView.getMeasuredWidth()) / 2f - titleTextView.getLeft());
-    }
-
     public static CharSequence copy(CharSequence c) {
         if (!(c instanceof Spanned))
             return c.toString();
@@ -971,7 +956,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
     protected CharSequence getTitle() {
         if (title == null) {
             title = getString(R.string.AIEditor);
-            titleLoadingDrawable = new RLottieDrawable(R.raw.emoji_stars, "emoji_stars", dp(24), dp(24));
+            titleLoadingDrawable = new RLottieDrawable(R.raw.emoji_stars, dp(24), dp(24));
             titleLoadingDrawable.setAllowDecodeSingleFrame(true);
             titleLoadingDrawable.setAutoRepeat(1);
         }
