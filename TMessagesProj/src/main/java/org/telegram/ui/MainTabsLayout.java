@@ -7,6 +7,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,9 +22,12 @@ import androidx.dynamicanimation.animation.SpringForce;
 import android.util.Log;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedLinearLayout;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.ItemOptions;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.glass.GlassTabView;
 
 import java.util.HashSet;
@@ -34,7 +38,14 @@ import me.vkryl.android.animator.ListAnimator;
 import me.vkryl.android.util.ClickHelper;
 
 @SuppressLint("ViewConstructor")
-public class MainTabsLayout extends AnimatedLinearLayout {
+/** The tab bar's glass pill floats over the content: a menu's item lifted out of the content passes under it. */
+public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.ScrimOccluder {
+
+    @Override
+    public void getScrimOcclusions(Utilities.Callback<Path> shapes) {
+        if (getBackground() instanceof BlurredBackgroundDrawable) shapes.run(((BlurredBackgroundDrawable) getBackground()).getPath());
+    }
+
 
     private final Theme.ResourcesProvider resourcesProvider;
 
@@ -47,6 +58,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private static final int[] PASS_PADDINGS_DP = {16, 8, 4};
 
     private int maxWidthPx;
+    private int widthFillRatio;
 
     public void setMaxWidth(int maxWidthPx) {
         if (this.maxWidthPx != maxWidthPx) {
@@ -55,18 +67,33 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
     }
 
+    public void setWidthFillRatio(int widthFillRatio) {
+        final int clamped = Math.max(0, Math.min(100, widthFillRatio));
+        if (this.widthFillRatio != clamped) {
+            this.widthFillRatio = clamped;
+            requestLayout();
+        }
+    }
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = MeasureSpec.getSize(widthMeasureSpec);
+        final int availableWidth = MeasureSpec.getSize(widthMeasureSpec);
         final int height = MeasureSpec.getSize(heightMeasureSpec);
         final int tabHeight = height - getPaddingTop() - getPaddingBottom();
 
-        if (maxWidthPx > 0 && width > maxWidthPx) {
+        int visibleCount = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            if (isViewVisible(getChildAt(a))) {
+                visibleCount++;
+            }
+        }
+
+        int width = availableWidth;
+        if (widthFillRatio <= 0 && visibleCount <= 4 && maxWidthPx > 0 && width > maxWidthPx) {
             width = maxWidthPx;
         }
 
-        final int maxTotalWidthForTabs = width - getPaddingLeft() - getPaddingRight();
-        final int minTotalWidthForTabs = Math.min(dp(320), maxTotalWidthForTabs);
+        final int maxTotalWidthForTabs = Math.max(0, width - getPaddingLeft() - getPaddingRight());
 
         int chosenPass = PASS_TEXT_SIZES_DP.length - 1;
         float lastMeasuredTextSize = -1;
@@ -88,6 +115,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 break;
             }
         }
+
+        final int fullAvailableTotalWidth = Math.max(0, availableWidth - getPaddingLeft() - getPaddingRight());
+        final int compactMinTotalWidth = Math.min(dp(80 * Math.max(1, visibleChildCount)), fullAvailableTotalWidth);
+        final int minTotalWidthForTabs = widthFillRatio > 0
+                ? Math.round(lerp(compactMinTotalWidth, fullAvailableTotalWidth, widthFillRatio / 100f))
+                : Math.min(compactMinTotalWidth, maxTotalWidthForTabs);
 
         applyPassTextSize(chosenPass);
 

@@ -6,6 +6,7 @@ import android.util.Base64
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import tw.nekomimi.nekogram.config.ConfigItem
+import xyz.nextalone.nagram.helper.AvatarCornersHelper
 import xyz.nextalone.nagram.helper.DoubleTap
 import tw.nekomimi.nekogram.config.ConfigItemKeyLinked
 import java.io.ByteArrayInputStream
@@ -514,11 +515,11 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
-    val showSquareAvatar =
+    val avatarCorners =
         addConfig(
-            "ShowSquareAvatar",
-            ConfigItem.configTypeBool,
-            false
+            "AvatarCorners",
+            ConfigItem.configTypeInt,
+            AvatarCornersHelper.DEFAULT_PERCENT
         )
     val disableCustomWallpaperUser =
         addConfig(
@@ -601,12 +602,6 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
-    val centerActionBarTitle =
-        addConfig(
-            "CenterActionBarTitle",
-            ConfigItem.configTypeBool,
-            false
-        )
     val showQuickReplyInBotCommands =
         addConfig(
             "ShowQuickReplyInBotCommands",
@@ -661,9 +656,21 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
-    val disableChannelMuteButton =
+    val channelBottomButton =
         addConfig(
-            "DisableChannelMuteButton",
+            "ChannelBottomButton",
+            ConfigItem.configTypeInt,
+            ChannelBottomButton.MUTE.value
+        )
+    val hideChannelGiftButton =
+        addConfig(
+            "HideChannelGiftButton",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val ignoreBlockedReplies =
+        addConfig(
+            "IgnoreBlockedReplies",
             ConfigItem.configTypeBool,
             false
         )
@@ -994,12 +1001,6 @@ object NaConfig {
             "NavigationAnimationSpring",
             ConfigItem.configTypeBool,
             true
-        )
-    val forceEdgeToEdge =
-        addConfig(
-            "ForceEdgeToEdge",
-            ConfigItem.configTypeBool,
-            false
         )
     val useSystemPhotoPicker =
         addConfig(
@@ -1473,6 +1474,150 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val adminActionsOnAvatarLongPress =
+        addConfig(
+            "AdminActionsOnAvatarLongPress",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val adminActionsOnMentionLongPress =
+        addConfig(
+            "AdminActionsOnMentionLongPress",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val deleteMessagesWhenRemovingMembers =
+        addConfig(
+            "DeleteMessagesWhenRemovingMembers",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val stickerShape =
+        addConfig(
+            "StickerShape",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val removeMessageTail =
+        addConfig(
+            "RemoveMessageTail",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val homeLayoutVersion =
+        addConfig(
+            "HomeLayoutVersion",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val homeBottomBarVisible =
+        addConfig(
+            "HomeBottomBarVisible",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val homeBottomBarCustomTabs =
+        addConfig(
+            "HomeBottomBarCustomTabs",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val homeBottomBarItems =
+        addConfig(
+            "HomeBottomBarItems",
+            ConfigItem.configTypeString,
+            "news,chats,contacts,settings,calls,profile"
+        )
+    val homeBottomBarHiddenItems =
+        addConfig(
+            "HomeBottomBarHiddenItems",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val homeBottomBarShowLabels =
+        addConfig(
+            "HomeBottomBarShowLabels",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val homeBottomBarWidthRatio =
+        addConfig(
+            "HomeBottomBarWidthRatio",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val homeBottomBarAlignment =
+        addConfig(
+            "HomeBottomBarAlignment",
+            ConfigItem.configTypeString,
+            "center"
+        )
+    val homeTopSearchButtonVisible =
+        addConfig(
+            "HomeTopSearchButtonVisible",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val homeTopPasscodeButtonVisible =
+        addConfig(
+            "HomeTopPasscodeButtonVisible",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val homeTopDownloadButtonMode =
+        addConfig(
+            "HomeTopDownloadButtonMode",
+            ConfigItem.configTypeString,
+            "auto"
+        )
+    val homeTopProxyButtonVisible =
+        addConfig(
+            "HomeTopProxyButtonVisible",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val homeTopMoreButtonVisible =
+        addConfig(
+            "HomeTopMoreButtonVisible",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showContactOriginalName =
+        addConfig(
+            "ShowContactOriginalName",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val autoFetchContactOriginalName =
+        addConfig(
+            "AutoFetchContactOriginalName",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val allowBotContactOriginalName =
+        addConfig(
+            "AllowBotContactOriginalName",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val contactOriginalNameBot =
+        addConfig(
+            "ContactOriginalNameBot",
+            ConfigItem.configTypeString,
+            "MissRose_bot"
+        )
+    val deleteBotContactOriginalNameMessages =
+        addConfig(
+            "DeleteBotContactOriginalNameMessages",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val contactOriginalNameBotConfirmed =
+        addConfig(
+            "ContactOriginalNameBotConfirmed",
+            ConfigItem.configTypeBool,
+            false
+        )
 
     private fun addConfig(
         k: String,
@@ -1525,6 +1670,27 @@ object NaConfig {
             if (!preferences.contains(doubleTapActionOutgoing.key)) {
                 editor.putInt(doubleTapActionOutgoing.key, legacyAction)
             }
+            editor.apply()
+        }
+        // Fold the legacy channel mute switch into the channel bottom button choice.
+        if (preferences.contains("DisableChannelMuteButton")) {
+            val editor = preferences.edit()
+            if (!preferences.contains(channelBottomButton.key) &&
+                preferences.getBoolean("DisableChannelMuteButton", false)
+            ) {
+                editor.putInt(channelBottomButton.key, ChannelBottomButton.HIDDEN.value)
+            }
+            editor.remove("DisableChannelMuteButton")
+            editor.apply()
+        }
+        // The square avatar switch became the 0% end of the avatar corners slider.
+        if (preferences.contains("ShowSquareAvatar")) {
+            val legacySquare = preferences.getBoolean("ShowSquareAvatar", false)
+            val editor = preferences.edit()
+            if (legacySquare && !preferences.contains(avatarCorners.key)) {
+                editor.putInt(avatarCorners.key, 0)
+            }
+            editor.remove("ShowSquareAvatar")
             editor.apply()
         }
     }

@@ -20,6 +20,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.R;
+import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -90,9 +91,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell enableStickerPinRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.enableStickerPin, LocaleController.getString("EnableStickerPinAbout")));
     private final AbstractConfigCell useMediaStreamInVoipRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useMediaStreamInVoip));
     private final AbstractConfigCell navigationAnimationSpringRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getNavigationAnimationSpring()));
-    private final AbstractConfigCell forceEdgeToEdgeRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getForceEdgeToEdge(), LocaleController.getString(R.string.ForceEdgeToEdgeDesc)));
     private final AbstractConfigCell useSystemPhotoPickerRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemPhotoPicker(), LocaleController.getString(R.string.UseSystemPhotoPickerDesc)));
-    private final AbstractConfigCell customAudioBitrateRow = cellGroup.appendCell(new ConfigCellCustom("customGroupVoipAudioBitrate", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
     private final AbstractConfigCell divider0 = cellGroup.appendCell(new ConfigCellDivider());
     
     private final AbstractConfigCell header2 = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("N_Config")));
@@ -115,6 +114,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell hideProxySponsorChannelRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.hideProxySponsorChannel));
     private final AbstractConfigCell hideSponsoredMessageRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.hideSponsoredMessage));
     private final AbstractConfigCell ignoreBlockedRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.ignoreBlocked, LocaleController.getString("IgnoreBlockedAbout")));
+    private final AbstractConfigCell ignoreBlockedRepliesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getIgnoreBlockedReplies()));
     private final AbstractConfigCell regexFiltersEnabledRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getRegexFiltersEnabled()));
     private final AbstractConfigCell regexFiltersEnableInChatsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getRegexFiltersEnableInChats()));
     private final AbstractConfigCell disableChatActionRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableChatAction));
@@ -259,40 +259,6 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
                             AndroidUtilities.runOnUIThread(() -> AlertsCreator.processError(currentAccount, error, this, req));
                         }
                     }));
-                } else if (position == cellGroup.rows.indexOf(customAudioBitrateRow)) {
-                    PopupBuilder builder = new PopupBuilder(view);
-                    builder.setItems(new String[]{
-                            "32 (" + LocaleController.getString("Default", R.string.Default) + ")",
-                            "64",
-                            "128",
-                            "192",
-                            "256",
-                            "320"
-                    }, (i, __) -> {
-                        switch (i) {
-                            case 0:
-                                NekoConfig.customAudioBitrate.setConfigInt(32);
-                                break;
-                            case 1:
-                                NekoConfig.customAudioBitrate.setConfigInt(64);
-                                break;
-                            case 2:
-                                NekoConfig.customAudioBitrate.setConfigInt(128);
-                                break;
-                            case 3:
-                                NekoConfig.customAudioBitrate.setConfigInt(192);
-                                break;
-                            case 4:
-                                NekoConfig.customAudioBitrate.setConfigInt(256);
-                                break;
-                            case 5:
-                                NekoConfig.customAudioBitrate.setConfigInt(320);
-                                break;
-                        }
-                        listAdapter.notifyItemChanged(position);
-                        return Unit.INSTANCE;
-                    });
-                    builder.show();
                 }
             }
         });
@@ -334,12 +300,15 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
                 NekoXConfig.disableFlagSecure = NaConfig.INSTANCE.getDisableFlagSecure().Bool();
             } else if (key.equals(NaConfig.INSTANCE.getNavigationAnimationSpring().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
-            } else if (key.equals(NaConfig.INSTANCE.getForceEdgeToEdge().getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NaConfig.INSTANCE.getDisableStories().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
+            } else if (key.equals(NekoConfig.ignoreBlocked.getKey())) {
+                ((ConfigCellTextCheck) ignoreBlockedRepliesRow).setEnabled((boolean) newValue);
+                listAdapter.notifyItemChanged(cellGroup.rows.indexOf(ignoreBlockedRepliesRow));
             } else if (key.equals(NaConfig.INSTANCE.getShowChannelIcon().getKey())) {
                 updateRows();
+            } else if (key.equals(NekoConfig.enhancedFileLoader.getKey())) {
+                ConnectionsManager.updateEnhancedFileLoader();
             } else if (key.equals(NaConfig.INSTANCE.getUseSystemNotificationColor().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             }
@@ -427,14 +396,6 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{EmptyCell.class, TextSettingsCell.class, TextCheckCell.class, HeaderCell.class, TextDetailSettingsCell.class, NotificationsCheckCell.class}, null, null, null, Theme.key_windowBackgroundWhite));
         themeDescriptions.add(new ThemeDescription(fragmentView, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_windowBackgroundGray));
-
-        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_avatar_backgroundActionBarBlue));
-        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_LISTGLOWCOLOR, null, null, null, null, Theme.key_avatar_backgroundActionBarBlue));
-        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_ITEMSCOLOR, null, null, null, null, Theme.key_avatar_actionBarIconBlue));
-        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_TITLECOLOR, null, null, null, null, Theme.key_actionBarDefaultTitle));
-        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SELECTORCOLOR, null, null, null, null, Theme.key_avatar_actionBarSelectorBlue));
-        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SUBMENUBACKGROUND, null, null, null, null, Theme.key_actionBarDefaultSubmenuBackground));
-        themeDescriptions.add(new ThemeDescription(actionBar, ThemeDescription.FLAG_AB_SUBMENUITEM, null, null, null, null, Theme.key_actionBarDefaultSubmenuItem));
 
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
 
@@ -530,12 +491,6 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
                     } else if (holder.itemView instanceof TextSettingsCell) {
                         TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
                         textCell.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-                        if (position == cellGroup.rows.indexOf(customAudioBitrateRow)) {
-                            String value = String.valueOf(NekoConfig.customAudioBitrate.Int()) + "kbps";
-                            if (NekoConfig.customAudioBitrate.Int() == 32)
-                                value += " (" + LocaleController.getString(R.string.Default) + ")";
-                            textCell.setTextAndValue(LocaleController.getString(R.string.customGroupVoipAudioBitrate), value, divider);
-                        }
                     }
                 } else {
                     // Default binds
@@ -552,6 +507,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     protected void setCanNotChange() {
         super.setCanNotChange();
 
+        ((ConfigCellTextCheck) ignoreBlockedRepliesRow).setEnabled(NekoConfig.ignoreBlocked.Bool());
         cellGroup.rows.remove(customCustomChannelLabelRow);
         if (!NaConfig.INSTANCE.getShowChannelIcon().Bool()) {
             cellGroup.rows.add(cellGroup.rows.indexOf(showChannelIconRow) + 1, customCustomChannelLabelRow);
@@ -571,6 +527,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
             cellGroup.rows.remove(disableFlagSecureRow);
             cellGroup.rows.remove(hideSponsoredMessageRow);
             cellGroup.rows.remove(ignoreBlockedRow);
+            cellGroup.rows.remove(ignoreBlockedRepliesRow);
             cellGroup.rows.remove(regexFiltersEnabledRow);
             cellGroup.rows.remove(regexFiltersEnableInChatsRow);
             cellGroup.rows.remove(disableChatActionRow);
@@ -582,12 +539,15 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
             cellGroup.rows.remove(dividerStory);
 
             NekoConfig.localPremium.setConfigBool(false);
+            NekoConfig.enhancedFileLoader.setConfigBool(false);
+            ConnectionsManager.updateEnhancedFileLoader();
             NekoConfig.setGhostMode(false);
             NaConfig.INSTANCE.getForceCopy().setConfigBool(false);
             NaConfig.INSTANCE.getDisableFlagSecure().setConfigBool(false);
             NekoXConfig.disableFlagSecure = false;
             NekoConfig.hideSponsoredMessage.setConfigBool(false);
             NekoConfig.ignoreBlocked.setConfigBool(false);
+            NaConfig.INSTANCE.getIgnoreBlockedReplies().setConfigBool(false);
             NaConfig.INSTANCE.getRegexFiltersEnabled().setConfigBool(false);
             NekoConfig.disableChatAction.setConfigBool(false);
             NekoConfig.disableChoosingSticker.setConfigBool(false);

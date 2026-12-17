@@ -1,1 +1,7 @@
 TMessagesProj/voicechanger/jniLibs/**/*.so binary
+# The widget bundles are verified by SHA-256 against
+# TMessagesProj/src/main/assets/WidgetSandbox/manifest.txt. Preserve their bytes on Windows.
+TMessagesProj/src/main/assets/WidgetSandbox/** text eol=lf
+TMessagesProj/src/main/assets/WidgetSandbox/**/*.qbc binary
+TMessagesProj/jni/twidget/widget-sandbox/packages/desktop/WidgetJS/** text eol=lf
+TMessagesProj/jni/twidget/widget-sandbox/packages/desktop/WidgetJS/**/*.qbc binary

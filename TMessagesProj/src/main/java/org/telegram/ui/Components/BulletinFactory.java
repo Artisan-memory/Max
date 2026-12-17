@@ -51,6 +51,7 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PeerColorActivity;
@@ -89,6 +90,9 @@ public final class BulletinFactory {
         if (baseFragment.visibleDialog instanceof BottomSheet) {
             return BulletinFactory.of(((BottomSheet) baseFragment.visibleDialog).container, baseFragment.getResourceProvider());
         }
+        if (baseFragment.visibleDialog instanceof AttachSheetDialog) {
+            return BulletinFactory.of(((AttachSheetDialog) baseFragment.visibleDialog).container, baseFragment.getResourceProvider());
+        }
         return BulletinFactory.of(baseFragment);
     }
 
@@ -97,8 +101,16 @@ public final class BulletinFactory {
         if (error == null) {
             return createErrorBulletin(LocaleController.formatString(R.string.UnknownError));
         } else {
-            return createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text));
+            return createErrorBulletin(errorText(error.text));
         }
+    }
+
+    /** The text of a server error: the codes the app can tell in words, "An error occurred: CODE" for the others. */
+    public static String errorText(String code) {
+        if ("STARGIFT_ALREADY_TRANSFERRED".equals(code)) {
+            return LocaleController.getString(R.string.GiftErrorAlreadyTransferred);
+        }
+        return LocaleController.formatString(R.string.UnknownErrorCode, code);
     }
 
     public void showForError(TLRPC.TL_error error) {
@@ -111,7 +123,7 @@ public final class BulletinFactory {
             b.hideAfterBottomSheet = false;
             b.show(top);
         } else if (error.code != 406) {
-            Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text));
+            Bulletin b = createErrorBulletin(errorText(error.text));
             b.hideAfterBottomSheet = false;
             b.show(top);
         }
@@ -126,7 +138,7 @@ public final class BulletinFactory {
             b.hideAfterBottomSheet = false;
             b.show(top);
         } else {
-            Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, errorCode));
+            Bulletin b = createErrorBulletin(errorText(errorCode));
             b.hideAfterBottomSheet = false;
             b.show(top);
         }
@@ -145,7 +157,7 @@ public final class BulletinFactory {
 
     public static void showError(String error) {
         if (!LaunchActivity.isActive()) return;
-        global().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error)).show();
+        global().createErrorBulletin(errorText(error)).show();
     }
     public static void showError(String error, FrameLayout topContainer, Theme.ResourcesProvider resourcesProvider) {
         if (!LaunchActivity.isActive()) return;
@@ -154,7 +166,7 @@ public final class BulletinFactory {
             return;
         }
         Bulletin bulletin = of(topContainer, resourcesProvider)
-                .createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error));
+                .createErrorBulletin(errorText(error));
         bulletin.hideAfterBottomSheet = false;
         bulletin.show();
     }
@@ -162,7 +174,7 @@ public final class BulletinFactory {
     public static void showError(TLRPC.TL_error error) {
         if (!LaunchActivity.isActive()) return;
         if (error != null && error.code == 406) return;
-        global().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text)).show();
+        global().createErrorBulletin(errorText(error.text)).show();
     }
 
     public enum FileType {
@@ -492,6 +504,18 @@ public final class BulletinFactory {
         return create(layout, Bulletin.DURATION_LONG);
     }
 
+    public Bulletin createSimpleBulletin(int iconRawId, CharSequence text, boolean pillStyle) {
+        if (!pillStyle) return createSimpleBulletin(iconRawId, text);
+        return create(new PillBulletinLayout(getContext(), resourcesProvider, iconRawId, text), 1780)
+                .setPillStyle(true).setTag(Bulletin.TAG_CHANNEL_MEMBERSHIP);
+    }
+
+    public Bulletin createSimpleBulletin(Drawable drawable, CharSequence text, boolean pillStyle) {
+        if (!pillStyle) return createSimpleBulletin(drawable, text);
+        return create(new PillBulletinLayout(getContext(), resourcesProvider, drawable, text), 1780)
+                .setPillStyle(true).setTag(Bulletin.TAG_CHANNEL_MEMBERSHIP);
+    }
+
     public Bulletin createSimpleBulletin(Drawable drawable, CharSequence text) {
         final Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         layout.imageView.setImageDrawable(drawable);
@@ -757,7 +781,7 @@ public final class BulletinFactory {
     public Bulletin createEmojiBulletin(TLRPC.Document document, CharSequence text) {
         final Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         if (MessageObject.isTextColorEmoji(document)) {
-            layout.imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
         layout.textView.setText(text);
@@ -770,7 +794,7 @@ public final class BulletinFactory {
     public Bulletin createEmojiBulletin(TLRPC.Document document, CharSequence text, CharSequence subtext) {
         final Bulletin.TwoLineLottieLayout layout = new Bulletin.TwoLineLottieLayout(getContext(), resourcesProvider);
         if (MessageObject.isTextColorEmoji(document)) {
-            layout.imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
         layout.titleTextView.setText(text);
@@ -781,7 +805,7 @@ public final class BulletinFactory {
     public Bulletin createEmojiBulletin(TLRPC.Document document, CharSequence text, CharSequence subtext, CharSequence buttonText, Runnable onButtonClick) {
         final Bulletin.TwoLineLottieLayout layout = new Bulletin.TwoLineLottieLayout(getContext(), resourcesProvider);
         if (MessageObject.isTextColorEmoji(document)) {
-            layout.imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
         layout.titleTextView.setText(text);
@@ -793,7 +817,7 @@ public final class BulletinFactory {
     public Bulletin createStaticEmojiBulletin(TLRPC.Document document, CharSequence text) {
         final Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         if (MessageObject.isTextColorEmoji(document)) {
-            layout.imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
         layout.imageView.stopAnimation();
@@ -807,7 +831,7 @@ public final class BulletinFactory {
     public Bulletin createEmojiBulletin(TLRPC.Document document, CharSequence text, CharSequence button, Runnable onButtonClick) {
         final Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         if (MessageObject.isTextColorEmoji(document)) {
-            layout.imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
         if (layout.imageView.getImageReceiver() != null) {
@@ -824,7 +848,7 @@ public final class BulletinFactory {
     public Bulletin createEmojiLoadingBulletin(TLRPC.Document document, CharSequence text, CharSequence button, Runnable onButtonClick) {
         final Bulletin.LoadingLottieLayout layout = new Bulletin.LoadingLottieLayout(getContext(), resourcesProvider);
         if (MessageObject.isTextColorEmoji(document)) {
-            layout.imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
         layout.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
