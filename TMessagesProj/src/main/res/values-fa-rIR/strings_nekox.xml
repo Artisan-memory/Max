@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">تلگرام اندروید</string>
     <string name="CustomApiTGX">تلگرام ایکس اندروید</string>
     <string name="CustomApiInput">ورود دستی</string>
-    <string name="CheckUpdate">بررسی آپدیت</string>
     <string name="SwitchVersion">تغییر نسخه</string>
     <string name="NoUpdate">هیچ به‌روزرسانی یافت نشد</string>
     <string name="UpdateAvailable">به‌روز رسانی جدید موجود است</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">عدم شمارش چت‌های بی‌صدا در تب پوشه‌ها</string>
     <string name="DialogsSettings">تنظیمات گفتگوها</string>
     <string name="SortMenu">تنظیمات مرتب‌سازی گفتگو</string>
-    <string name="SortByUnread">ترتیب بر اساس خوانده‌نشده</string>
     <string name="SortByUnmuted">ترتیب بر اساس صدا دار</string>
     <string name="SortByUser">ترتیب بر اساس کاربر</string>
     <string name="SortByContacts">ترتیب بر اساس مخاطبین</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">استفاده از تقویم پارسی</string>
     <string name="UsePersiancalendarInfo">نمایش تاریخ با تقویم هجری‌شمسی</string>
-    <string name="DisplayPersianCalendarByLatin">نمایش تقویم پارسی بصورت لاتین</string>
     <string name="AddProxyWs">افزودن رله WebSocket</string>
     <string name="ProxyInfoWS">تنظیمات رله WebSocket</string>
     <string name="WsPayload">محموله</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">نادیده بگیر</string>
     <string name="VersionUpdateNotNow">الان نه</string>
     <string name="VersionUpdateNoUpdate">به‌روزرسانی موجود نیست.</string>
-    <string name="AutoCheckUpdateOFF">خاموش</string>
-    <string name="AutoCheckUpdateSwitch">به‌روزرسانی خودکار</string>
     <string name="AutoCheckUpdateStable">پایدار</string>
     <string name="AutoCheckUpdateRc">کاندیدای انتشار</string>
     <string name="AutoCheckUpdatePreview">پیش‌نمایش (ناپایدار)</string>

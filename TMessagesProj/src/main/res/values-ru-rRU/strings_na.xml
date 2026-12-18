@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">Быстрое переключение анонимности</string>
     <string name="QuickToggleAnonymousNotice">Если вы владелец группы.</string>
     <string name="RealHideTimeForSticker">Скрыть время для стикеров</string>
-    <string name="ResetSettings">Сброс настроек</string>
-    <string name="ResetSettingsAlert">Вы уверены, что хотите сбросить все N-Конфигурации?</string>
     <string name="HideTitle">Скрыть заголовок</string>
     <string name="IgnoreFolderCount">Игнорировать количество папок</string>
     <string name="SendWithoutMarkdown">Отправить без разметки</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">Отключить список рассылки задач Премиум</string>
     <string name="DisableEmptyStarButton">Отключить быструю реакцию на звёзды канала</string>
     <string name="ColoredAdminTitle">Цветной заголовок администратора</string>
-    <string name="GhostMode">Режим призрака</string>
     <string name="GhostElements">Параметры призрака</string>
     <string name="DrawerElements">Элементы ящика</string>
     <string name="DontReadMessages">Не отмечать сообщения прочитанными</string>
     <string name="DontReadStories">Не отмечать истории прочитанными</string>
-    <string name="DontSendOnlinePackets">Отключить статус онлайн</string>
-    <string name="DontSendUploadProgress">Отключить индикатор набора текста</string>
-    <string name="SendOfflinePacketAfterOnline">Перейти в автономный режим после входа в Интернет</string>
     <string name="MarkReadAfterAction">Отметить как прочитанное после действия</string>
     <string name="PlayerDecoder">Декодер игрока</string>
     <string name="PlayerDecoderSoftware">Предпочитать декодеры приложений</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">Отключить Ai Editor</string>
     <string name="DisableGlareEffects">Отключить эффекты Glare</string>
     <string name="ShowEditedIcon">Показывать значок вместо «отредактированных»</string>
-    <string name="DeleteCloudBackup">Очистить данные в облаке</string>
-    <string name="DeleteCloudBackupFailed">Не удалось удалить данные из облака</string>
-    <string name="DeleteCloudBackupSuccess">Облачные данные удалены</string>
-    <string name="CloudConfigNoBackupToDelete">Нет данных для очистки</string>
     <string name="LiquidGlassAngle">Угол жидкого стекла</string>
     <string name="LiquidGlassIntensity">Интенсивность Жидкого Стекла</string>
     <string name="DisableGooeyAvatarAnimation">Отключить анимацию аватара \"Товары\"</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">Модерировать</string>
     <string name="InputAnimationStrong">Крепкий</string>
     <string name="InputAnimationStrongest">Сильнейший</string>
-    <string name="RestartApp">Перезапустить приложение</string>
-    <string name="SwitchStyle">Переключить стиль</string>
     <string name="SwitchStyleTelegram">Телеграмма</string>
     <string name="SwitchStyleModern">Современный</string>
     <string name="DisableChatListSwipeGesture">Отключить жест в списке чатов</string>

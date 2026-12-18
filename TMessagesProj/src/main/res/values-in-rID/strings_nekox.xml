@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Input manual</string>
-    <string name="CheckUpdate">Periksa Pembaruan</string>
     <string name="SwitchVersion">Ganti Versi</string>
     <string name="NoUpdate">Tidak ditemukan pembaruan</string>
     <string name="UpdateAvailable">Pembaruan tersedia</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Abaikan penghitungan pesan yang dibisukan dan belum dibaca pada tab folder</string>
     <string name="DialogsSettings">Pengaturan Obrolan</string>
     <string name="SortMenu">Pengaturan Urutan Obrolan</string>
-    <string name="SortByUnread">Urutkan sesuai pesan yang belum dibaca</string>
     <string name="SortByUnmuted">Urutkan sesuai pesan yang bersuara</string>
     <string name="SortByUser">Urutkan sesuai nama pengguna</string>
     <string name="SortByContacts">Urutkan sesuai nama pada kontak</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Gunakan kalender Persia</string>
     <string name="UsePersiancalendarInfo">Tampilkan tanggal dengan kalender Matahari Hijriah</string>
-    <string name="DisplayPersianCalendarByLatin">Tampilkan kalender Persia dengan Latin</string>
     <string name="AddProxyWs">Tambah WebSocket Relay</string>
     <string name="ProxyInfoWS">Pengaturan WebSocket Relay</string>
     <string name="WsPayload">Muatan</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Abaikan</string>
     <string name="VersionUpdateNotNow">Tidak</string>
     <string name="VersionUpdateNoUpdate">Tidak ada pembaruan.</string>
-    <string name="AutoCheckUpdateOFF">MATI</string>
-    <string name="AutoCheckUpdateSwitch">Perbarui Otomatis</string>
     <string name="AutoCheckUpdateStable">Stabil</string>
     <string name="AutoCheckUpdateRc">Kandidat Rilis</string>
     <string name="AutoCheckUpdatePreview">Pratinjau (Tidak stabil)</string>

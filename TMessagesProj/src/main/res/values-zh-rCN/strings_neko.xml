@@ -39,8 +39,6 @@
     <string name="Fireworks">烟花</string>
     <string name="DeleteDownloadedFile">删除已缓存的文件</string>
     <string name="TestBackend">测试后端服务器</string>
-    <string name="TestBackendOn">此账户将连接至测试后端服务器。</string>
-    <string name="TestBackendOff">此账户将连接至产品后端服务器。</string>
     <string name="HideProxySponsorChannel">隐藏代理赞助商频道</string>
     <string name="ViewHistory">显示历史消息</string>
     <string name="Nya">喵！</string>

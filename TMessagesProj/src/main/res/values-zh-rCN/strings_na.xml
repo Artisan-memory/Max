@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">快速切换匿名发言</string>
     <string name="QuickToggleAnonymousNotice">如果你是群组的所有者的话</string>
     <string name="RealHideTimeForSticker">真正的隐藏贴纸发送时间</string>
-    <string name="ResetSettings">重置设置</string>
-    <string name="ResetSettingsAlert">您确定要重置所有 N-设置 吗？</string>
     <string name="HideTitle">隐藏标题和头像</string>
     <string name="IgnoreFolderCount">忽略文件夹标签上的未读计数</string>
     <string name="SendWithoutMarkdown">禁用 Markdown</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">禁用Premium发送待办</string>
     <string name="DisableEmptyStarButton">禁用频道快速 Stars 表态</string>
     <string name="ColoredAdminTitle">着色管理员头衔</string>
-    <string name="GhostMode">幽灵模式</string>
     <string name="GhostElements">幽灵选项</string>
     <string name="DrawerElements">侧栏元素</string>
     <string name="DontReadMessages">不显示消息已读</string>
     <string name="DontReadStories">不显示动态已读</string>
-    <string name="DontSendOnlinePackets">不发送在线状态</string>
-    <string name="DontSendUploadProgress">不发送输入状态</string>
-    <string name="SendOfflinePacketAfterOnline">在线后自动离线</string>
     <string name="MarkReadAfterAction">动作之后设置已读</string>
     <string name="PlayerDecoder">播放器解码器</string>
     <string name="PlayerDecoderSoftware">首选应用解码器</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">禁用 AI 编辑器</string>
     <string name="DisableGlareEffects">禁用炫光效果</string>
     <string name="ShowEditedIcon">显示图标而不是 \"已编辑\"</string>
-    <string name="DeleteCloudBackup">清除云数据</string>
-    <string name="DeleteCloudBackupFailed">云备份数据清除失败</string>
-    <string name="DeleteCloudBackupSuccess">云备份数据已清除</string>
-    <string name="CloudConfigNoBackupToDelete">没有数据可清除</string>
     <string name="LiquidGlassAngle">液体玻璃角度</string>
     <string name="LiquidGlassIntensity">液体玻璃强度</string>
     <string name="DisableGooeyAvatarAnimation">禁用“Gooey”头像动画</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">适中</string>
     <string name="InputAnimationStrong">较强</string>
     <string name="InputAnimationStrongest">最强</string>
-    <string name="RestartApp">重启应用程序</string>
-    <string name="SwitchStyle">开关样式</string>
     <string name="SwitchStyleTelegram">Telegram</string>
     <string name="SwitchStyleModern">现代</string>
     <string name="DisableChatListSwipeGesture">禁用主页聊天列表滑动手势</string>

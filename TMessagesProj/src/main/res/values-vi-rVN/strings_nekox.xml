@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Nhập thủ công</string>
-    <string name="CheckUpdate">Kiểm tra cập nhật</string>
     <string name="SwitchVersion">Chuyển đổi phiên bản</string>
     <string name="NoUpdate">Không tìm thấy bản cập nhật</string>
     <string name="UpdateAvailable">Có bản cập nhật mới</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Bỏ qua đếm số lượng tin bị tắt thông báo chưa đọc trong tab thư mục</string>
     <string name="DialogsSettings">Cài đặt hộp thoại</string>
     <string name="SortMenu">Cài đặt Sắp xếp Hộp thoại</string>
-    <string name="SortByUnread">Sắp xếp theo Chưa đọc</string>
     <string name="SortByUnmuted">Sắp xếp theo Bật thông báo</string>
     <string name="SortByUser">Sắp xếp theo Người dùng</string>
     <string name="SortByContacts">Sắp xếp theo Danh bạ</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Sử dụng lịch Ba Tư</string>
     <string name="UsePersiancalendarInfo">Hiển thị ngày với lịch Hijri mặt trời</string>
-    <string name="DisplayPersianCalendarByLatin">Hiển thị lịch Ba Tư theo tiếng Latinh</string>
     <string name="AddProxyWs">Thêm WebSocket Replay</string>
     <string name="ProxyInfoWS">Cài đặt WebSocket Relay</string>
     <string name="WsPayload">payload</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Bỏ qua</string>
     <string name="VersionUpdateNotNow">Không phải bây giờ</string>
     <string name="VersionUpdateNoUpdate">Không có bản cập nhật.</string>
-    <string name="AutoCheckUpdateOFF">TẮT</string>
-    <string name="AutoCheckUpdateSwitch">Tự động cập nhật</string>
     <string name="AutoCheckUpdateStable">Ổn định</string>
     <string name="AutoCheckUpdateRc">Bản gần hoàn thiện</string>
     <string name="AutoCheckUpdatePreview">Xem trước (Không ổn định)</string>

@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">Alternador rápido anônimo</string>
     <string name="QuickToggleAnonymousNotice">Se você é o proprietário do grupo</string>
     <string name="RealHideTimeForSticker">Ocultar tempo real para adesivos</string>
-    <string name="ResetSettings">Redefinir configurações</string>
-    <string name="ResetSettingsAlert">Tem certeza de que deseja redefinir todas as N-Configurações?</string>
     <string name="HideTitle">Ocultar o título</string>
     <string name="IgnoreFolderCount">Ignorar contador de pastas</string>
     <string name="SendWithoutMarkdown">Enviar sem markdown</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">Desativar lista de tarefas enviadas Premium</string>
     <string name="DisableEmptyStarButton">Desativar reação rápida do canal Stars</string>
     <string name="ColoredAdminTitle">Título de Admin Colorido</string>
-    <string name="GhostMode">Modo fantasma</string>
     <string name="GhostElements">Opções de Fantasma</string>
     <string name="DrawerElements">Itens da gaveta</string>
     <string name="DontReadMessages">Não Marcar Mensagens como Lidas</string>
     <string name="DontReadStories">Não marcar histórias como lidas</string>
-    <string name="DontSendOnlinePackets">Desativar status online</string>
-    <string name="DontSendUploadProgress">Desativar indicador de digitação</string>
-    <string name="SendOfflinePacketAfterOnline">Ficar offline depois de sair online</string>
     <string name="MarkReadAfterAction">Marcar Ação Como Lida Após</string>
     <string name="PlayerDecoder">Decodificador de Jogador</string>
     <string name="PlayerDecoderSoftware">Preferir decodificadores de aplicativos</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">Desabilitar Editor Ai</string>
     <string name="DisableGlareEffects">Desativar efeitos de brilho</string>
     <string name="ShowEditedIcon">Mostrar ícone em vez de \"editado\"</string>
-    <string name="DeleteCloudBackup">Limpar dados na nuvem</string>
-    <string name="DeleteCloudBackupFailed">Falha ao limpar dados na nuvem</string>
-    <string name="DeleteCloudBackupSuccess">Dados da nuvem apagados</string>
-    <string name="CloudConfigNoBackupToDelete">Não há dados para limpar</string>
     <string name="LiquidGlassAngle">Ângulo de Vidro Líquido</string>
     <string name="LiquidGlassIntensity">Intensidade de Vidro Líquido</string>
     <string name="DisableGooeyAvatarAnimation">Desativar animação do avatar \"Gooey\"</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">Moderado</string>
     <string name="InputAnimationStrong">Forte</string>
     <string name="InputAnimationStrongest">Forte</string>
-    <string name="RestartApp">Reiniciar aplicativo</string>
-    <string name="SwitchStyle">Mudar estilo</string>
     <string name="SwitchStyleTelegram">Telegram</string>
     <string name="SwitchStyleModern">Moderno</string>
     <string name="DisableChatListSwipeGesture">Desativar gesto de deslizar lista de bate-papo</string>

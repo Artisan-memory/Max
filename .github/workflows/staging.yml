@@ -87,7 +87,7 @@ jobs:
         with:
           name: Staging-arm64-v8a
           path: TMessagesProj/build/outputs/apk/release/*-arm64-v8a.apk
-      - name: Upload universal Artifact
+      - name: Upload armeabi-v7a Artifact
         uses: actions/upload-artifact@v7
         with:
           name: Staging-armeabi-v7a

@@ -39,8 +39,6 @@
     <string name="Fireworks">Havai fişekler</string>
     <string name="DeleteDownloadedFile">İndirilen dosyayı sil</string>
     <string name="TestBackend">Test Sunucusunu Kullan</string>
-    <string name="TestBackendOn">Bu hesap test sunucusuna bağlanacak.</string>
-    <string name="TestBackendOff">Bu hesap ana sunucuya bağlanacak.</string>
     <string name="HideProxySponsorChannel">Vekil sunucu sponsor kanalını gizle</string>
     <string name="ViewHistory">Geçmişi görüntüle</string>
     <string name="Nya">Miyav!</string>

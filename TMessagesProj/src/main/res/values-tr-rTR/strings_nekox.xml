@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Elle giriş</string>
-    <string name="CheckUpdate">Güncellemeleri Denetle</string>
     <string name="SwitchVersion">Sürümü Değiştir</string>
     <string name="NoUpdate">Güncelleme bulunamadı</string>
     <string name="UpdateAvailable">Yeni güncelleme mevcut</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Sessiz bildirim sayacını klasör sekmesinde görmezden gel</string>
     <string name="DialogsSettings">Mesajlaşma Ayarları</string>
     <string name="SortMenu">Mesajlaşma Sıralama Ayarları</string>
-    <string name="SortByUnread">Okunmamışlara Göre Sırala</string>
     <string name="SortByUnmuted">Seslilere Göre Sırala</string>
     <string name="SortByUser">Kullanıcıya Göre Sırala</string>
     <string name="SortByContacts">Kişilere Göre Sırala</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Farsça takvimi kullan</string>
     <string name="UsePersiancalendarInfo">Güneş Hicri takvimi ile tarihi görüntüle</string>
-    <string name="DisplayPersianCalendarByLatin">Farsça takvimini Latince olarak görüntüle</string>
     <string name="AddProxyWs">WebSocket Relay Ekle</string>
     <string name="ProxyInfoWS">WebSocket Relay Ayarları</string>
     <string name="WsPayload">Yük</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Görmezden gel</string>
     <string name="VersionUpdateNotNow">Şimdi değil</string>
     <string name="VersionUpdateNoUpdate">Güncelleme Yok.</string>
-    <string name="AutoCheckUpdateOFF">KAPALI</string>
-    <string name="AutoCheckUpdateSwitch">Otomatik Güncelleme</string>
     <string name="AutoCheckUpdateStable">Kararlı</string>
     <string name="AutoCheckUpdateRc">Sürüm Adayı</string>
     <string name="AutoCheckUpdatePreview">Önizleme (Kararsız)</string>

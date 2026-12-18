@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram для Android</string>
     <string name="CustomApiTGX">Telegram X</string>
     <string name="CustomApiInput">Ввести вручную</string>
-    <string name="CheckUpdate">Проверить обновления</string>
     <string name="SwitchVersion">Все версии на Github</string>
     <string name="NoUpdate">Обновлений не найдено</string>
     <string name="UpdateAvailable">Доступно обновление</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Не считать приглушенные во вкладках</string>
     <string name="DialogsSettings">Настройки чатов</string>
     <string name="SortMenu">Сортировка чатов</string>
-    <string name="SortByUnread">Сначала новые</string>
     <string name="SortByUnmuted">Сначала со звуком</string>
     <string name="SortByUser">Сначала личные</string>
     <string name="SortByContacts">Сначала контакты</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Иранский календарь</string>
     <string name="UsePersiancalendarInfo">Отображать даты по солнечному календарю Хиджри</string>
-    <string name="DisplayPersianCalendarByLatin">Иранский календарь латиницей</string>
     <string name="AddProxyWs">Добавить WebSocket Relay</string>
     <string name="ProxyInfoWS">Настройки WebSocket Relay</string>
     <string name="WsPayload">Payload</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Игнорировать</string>
     <string name="VersionUpdateNotNow">Не сейчас</string>
     <string name="VersionUpdateNoUpdate">Обновлений не найдено.</string>
-    <string name="AutoCheckUpdateOFF">Отключено</string>
-    <string name="AutoCheckUpdateSwitch">Автообновление</string>
     <string name="AutoCheckUpdateStable">Stable (стабильные сборки)</string>
     <string name="AutoCheckUpdateRc">RC (сборки бета-версий)</string>
     <string name="AutoCheckUpdatePreview">Preview (предварительные сборки)</string>

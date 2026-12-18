@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">Anonimlere hızlı geçiş</string>
     <string name="QuickToggleAnonymousNotice">Grubun sahibiyseniz</string>
     <string name="RealHideTimeForSticker">Çıkartmalar için gerçek saklanma süresi</string>
-    <string name="ResetSettings">Ayarları Sıfırla</string>
-    <string name="ResetSettingsAlert">Tüm N-Ayarlarını sıfırlamak istediğinizden emin misiniz?</string>
     <string name="HideTitle">Başlığı Gizle</string>
     <string name="IgnoreFolderCount">Klasör Sayısını Yoksay</string>
     <string name="SendWithoutMarkdown">İşaretlemeden gönder</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">Disable Premium send todo list</string>
     <string name="DisableEmptyStarButton">Disable channel fast Stars reaction</string>
     <string name="ColoredAdminTitle">Colored Admin Title</string>
-    <string name="GhostMode">Ghost Mode</string>
     <string name="GhostElements">Ghost Options</string>
     <string name="DrawerElements">Drawer Items</string>
     <string name="DontReadMessages">Do Not Mark Messages as Read</string>
     <string name="DontReadStories">Do Not Mark Stories as Read</string>
-    <string name="DontSendOnlinePackets">Disable Online Status</string>
-    <string name="DontSendUploadProgress">Disable Typing Indicator</string>
-    <string name="SendOfflinePacketAfterOnline">Go Offline After Going Online</string>
     <string name="MarkReadAfterAction">Mark as Read After Action</string>
     <string name="PlayerDecoder">Player Decoder</string>
     <string name="PlayerDecoderSoftware">Prefer app decoders</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">Disable Ai Editor</string>
     <string name="DisableGlareEffects">Disable Glare effects</string>
     <string name="ShowEditedIcon">Show icon instead of \"edited\"</string>
-    <string name="DeleteCloudBackup">Clear cloud data</string>
-    <string name="DeleteCloudBackupFailed">Failed to clear cloud data</string>
-    <string name="DeleteCloudBackupSuccess">Cloud data cleared</string>
-    <string name="CloudConfigNoBackupToDelete">No data to clear</string>
     <string name="LiquidGlassAngle">Liquid Glass angle</string>
     <string name="LiquidGlassIntensity">Liquid Glass intensity</string>
     <string name="DisableGooeyAvatarAnimation">Disable \"Gooey\" avatar animation</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">Moderate</string>
     <string name="InputAnimationStrong">Strong</string>
     <string name="InputAnimationStrongest">Strongest</string>
-    <string name="RestartApp">Restart App</string>
-    <string name="SwitchStyle">Switch style</string>
     <string name="SwitchStyleTelegram">Telegram</string>
     <string name="SwitchStyleModern">Modern</string>
     <string name="DisableChatListSwipeGesture">Disable chat list swipe gesture</string>

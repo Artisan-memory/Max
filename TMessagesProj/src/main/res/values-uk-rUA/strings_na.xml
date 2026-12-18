@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">Швидкий перемикач анонімного режиму</string>
     <string name="QuickToggleAnonymousNotice">Якщо ви власник групи</string>
     <string name="RealHideTimeForSticker">Реальний час приховування для наліпок</string>
-    <string name="ResetSettings">Скидання налаштувань</string>
-    <string name="ResetSettingsAlert">Ви дійсно бажаєте скинути всі N-Налаштування?</string>
     <string name="HideTitle">Приховати заголовок</string>
     <string name="IgnoreFolderCount">Ігнорувати кількість папок</string>
     <string name="SendWithoutMarkdown">Відправити без markdown</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">Вимкнути розсилку в списку завдань</string>
     <string name="DisableEmptyStarButton">Вимкнути швидку реакцію зірок каналу</string>
     <string name="ColoredAdminTitle">Кольоровий заголовок адміністратора</string>
-    <string name="GhostMode">Режим примари</string>
     <string name="GhostElements">Параметри Ghost</string>
     <string name="DrawerElements">Елементи меню</string>
     <string name="DontReadMessages">Не позначати повідомлення як прочитані</string>
     <string name="DontReadStories">Не позначати історії як прочитані</string>
-    <string name="DontSendOnlinePackets">Вимкнути онлайн-статус</string>
-    <string name="DontSendUploadProgress">Вимкнути індикатор набору</string>
-    <string name="SendOfflinePacketAfterOnline">Автономний режим після перебування онлайн</string>
     <string name="MarkReadAfterAction">Відмітити як прочитані після дії</string>
     <string name="PlayerDecoder">Гравець декодер</string>
     <string name="PlayerDecoderSoftware">Перевага декодерам програм</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">Вимкнути редактор Ai</string>
     <string name="DisableGlareEffects">Вимкнути відблиски</string>
     <string name="ShowEditedIcon">Показати значок замість \"відредаговано\"</string>
-    <string name="DeleteCloudBackup">Очистити дані хмари</string>
-    <string name="DeleteCloudBackupFailed">Не вдалося очистити дані із хмари</string>
-    <string name="DeleteCloudBackupSuccess">Дані в хмарі очищено</string>
-    <string name="CloudConfigNoBackupToDelete">Немає даних для очищення</string>
     <string name="LiquidGlassAngle">Кут Liquid скла</string>
     <string name="LiquidGlassIntensity">Інтенсивність Liquid скла</string>
     <string name="DisableGooeyAvatarAnimation">Вимкніть анімацію аватару</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">Помірний</string>
     <string name="InputAnimationStrong">Сильний</string>
     <string name="InputAnimationStrongest">Найсильніша</string>
-    <string name="RestartApp">Перезапустити програму</string>
-    <string name="SwitchStyle">Перемкнути стиль</string>
     <string name="SwitchStyleTelegram">Телеграма</string>
     <string name="SwitchStyleModern">Модерн</string>
     <string name="DisableChatListSwipeGesture">Вимкнути жест в списку чату</string>

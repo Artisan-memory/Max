@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">クイック匿名の切り替え</string>
     <string name="QuickToggleAnonymousNotice">あなたがグループの所有者である場合</string>
     <string name="RealHideTimeForSticker">ステッカーをリアルタイムに隠す</string>
-    <string name="ResetSettings">設定をリセット</string>
-    <string name="ResetSettingsAlert">N-Configをすべてリセットしてもよろしいですか？</string>
     <string name="HideTitle">タイトルを隠す</string>
     <string name="IgnoreFolderCount">フォルダ数を無視</string>
     <string name="SendWithoutMarkdown">マークダウンなしで送信</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">プレミアムタスク送信リストを無効にする</string>
     <string name="DisableEmptyStarButton">チャンネルの高速スターリアクションを無効にする</string>
     <string name="ColoredAdminTitle">色付き管理者タイトル</string>
-    <string name="GhostMode">ゴーストモード</string>
     <string name="GhostElements">ゴーストオプション</string>
     <string name="DrawerElements">ドロワーアイテム</string>
     <string name="DontReadMessages">メッセージを既読としてマークしない</string>
     <string name="DontReadStories">ストーリーを既読にしないでください</string>
-    <string name="DontSendOnlinePackets">オンラインステータスを無効にする</string>
-    <string name="DontSendUploadProgress">入力インジケーターを無効にする</string>
-    <string name="SendOfflinePacketAfterOnline">オンラインに入ったらオフラインになります</string>
     <string name="MarkReadAfterAction">アクション後に既読としてマーク</string>
     <string name="PlayerDecoder">プレイヤーのDecoder</string>
     <string name="PlayerDecoderSoftware">アプリデコーダーを優先</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">Ai エディターを無効にする</string>
     <string name="DisableGlareEffects">グレア効果を無効にする</string>
     <string name="ShowEditedIcon">「編集」の代わりにアイコンを表示する</string>
-    <string name="DeleteCloudBackup">クラウドデータをクリア</string>
-    <string name="DeleteCloudBackupFailed">クラウドデータの消去に失敗しました</string>
-    <string name="DeleteCloudBackupSuccess">クラウドデータを消去しました</string>
-    <string name="CloudConfigNoBackupToDelete">クリアするデータがありません</string>
     <string name="LiquidGlassAngle">液体ガラスの角度</string>
     <string name="LiquidGlassIntensity">液体ガラスの強度</string>
     <string name="DisableGooeyAvatarAnimation">「Gooey」アバターアニメーションを無効にする</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">モデレート</string>
     <string name="InputAnimationStrong">強い</string>
     <string name="InputAnimationStrongest">最も強い</string>
-    <string name="RestartApp">アプリを再起動</string>
-    <string name="SwitchStyle">スタイルを切り替える</string>
     <string name="SwitchStyleTelegram">Telegram</string>
     <string name="SwitchStyleModern">モダンな</string>
     <string name="DisableChatListSwipeGesture">チャットリストのスワイプジェスチャーを無効にする</string>

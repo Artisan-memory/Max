@@ -72,8 +72,6 @@
     <string name="QuickToggleAnonymous">Quick toggle anonymous</string>
     <string name="QuickToggleAnonymousNotice">If you\'re owner of the group</string>
     <string name="RealHideTimeForSticker">Real hide time for stickers</string>
-    <string name="ResetSettings">بازنشانی تنظیمات</string>
-    <string name="ResetSettingsAlert">آیا مطمئن هستید که می‌خواهید تمام N-Config را بازنشانی کنید؟</string>
     <string name="HideTitle">Hide Title</string>
     <string name="IgnoreFolderCount">Ignore Folder Count</string>
     <string name="SendWithoutMarkdown">Send without markdown</string>
@@ -208,14 +206,10 @@
     <string name="DisablePremiumSendTodo">غیرفعال‌سازی ارسال لیست کارهای پرمیوم</string>
     <string name="DisableEmptyStarButton">غیرفعال‌سازی واکنش سریع ستاره‌ها در کانال</string>
     <string name="ColoredAdminTitle">عنوان رنگی مدیر</string>
-    <string name="GhostMode">حالت روح</string>
     <string name="GhostElements">گزینه‌های حالت روح</string>
     <string name="DrawerElements">آیتم‌های منوی کشویی</string>
     <string name="DontReadMessages">عدم علامت‌گذاری پیام‌ها به عنوان خوانده‌شده</string>
     <string name="DontReadStories">عدم علامت‌گذاری استوری‌ها به عنوان دیده‌شده</string>
-    <string name="DontSendOnlinePackets">غیرفعال‌سازی وضعیت آنلاین</string>
-    <string name="DontSendUploadProgress">غیرفعال‌سازی وضعیت در حال نوشتن/ارسال</string>
-    <string name="SendOfflinePacketAfterOnline">آفلاین شدن پس از آنلاین شدن</string>
     <string name="MarkReadAfterAction">علامت‌گذاری به عنوان خوانده‌شده پس از انجام اقدام</string>
     <string name="PlayerDecoder">رمزگشای پخش‌کننده</string>
     <string name="PlayerDecoderSoftware">ترجیح رمزگشاهای برنامه</string>
@@ -361,10 +355,6 @@
     <string name="DisableAiEditor">غیرفعال‌سازی ویرایشگر هوش مصنوعی</string>
     <string name="DisableGlareEffects">غیرفعال‌سازی جلوه‌های درخشش</string>
     <string name="ShowEditedIcon">نمایش آیکون به جای «ویرایش شده»</string>
-    <string name="DeleteCloudBackup">پاک کردن داده‌های ابری</string>
-    <string name="DeleteCloudBackupFailed">پاک کردن داده‌های ابری ناموفق بود</string>
-    <string name="DeleteCloudBackupSuccess">داده‌های ابری پاک شدند</string>
-    <string name="CloudConfigNoBackupToDelete">داده‌ای برای پاک کردن وجود ندارد</string>
     <string name="LiquidGlassAngle">زاویه شیشه مایع</string>
     <string name="LiquidGlassIntensity">شدت شیشه مایع</string>
     <string name="DisableGooeyAvatarAnimation">غیرفعال‌سازی پویانمایی آواتار ژله‌ای</string>
@@ -386,8 +376,6 @@
     <string name="InputAnimationModerate">متوسط</string>
     <string name="InputAnimationStrong">قوی</string>
     <string name="InputAnimationStrongest">بسیار قوی</string>
-    <string name="RestartApp">راه‌اندازی مجدد برنامه</string>
-    <string name="SwitchStyle">سبک سوئیچ</string>
     <string name="SwitchStyleTelegram">تلگرام</string>
     <string name="SwitchStyleModern">مدرن</string>
     <string name="DisableChatListSwipeGesture">غیرفعال‌سازی اشاره کشیدن در لیست گفتگوها</string>

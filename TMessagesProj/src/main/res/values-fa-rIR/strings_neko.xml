@@ -39,8 +39,6 @@
     <string name="Fireworks">آتش بازی</string>
     <string name="DeleteDownloadedFile">حذف فایل دانلود شده</string>
     <string name="TestBackend">آزمایشی Backend</string>
-    <string name="TestBackendOn">این حساب به backend آزمایشی وصل می شود.</string>
-    <string name="TestBackendOff">این حساب به backend پایدار وصل می شود.</string>
     <string name="HideProxySponsorChannel">مخفی کردن کانال حامی پروکسی</string>
     <string name="ViewHistory">مشاهده تاریخچه</string>
     <string name="Nya">میو!</string>

@@ -39,8 +39,6 @@
     <string name="Fireworks">Pháo hoa</string>
     <string name="DeleteDownloadedFile">Xóa tệp đã tải xuống</string>
     <string name="TestBackend">Kiểm tra Backend</string>
-    <string name="TestBackendOn">Tài khoản này sẽ được kết nối với thử nghiệm backend.</string>
-    <string name="TestBackendOff">Tài khoản này sẽ kết nối với phụ trợ sản xuất.</string>
     <string name="HideProxySponsorChannel">Ẩn kênh nhà tài trợ proxy</string>
     <string name="ViewHistory">Xem lịch sử</string>
     <string name="Nya">Meo!</string>

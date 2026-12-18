@@ -39,8 +39,6 @@
     <string name="Fireworks">Kembang api</string>
     <string name="DeleteDownloadedFile">Bersihkan berkas unduhan</string>
     <string name="TestBackend">Uji Backend</string>
-    <string name="TestBackendOn">Akun ini akan terhubung ke pengujian backend.</string>
-    <string name="TestBackendOff">Akun ini akan terhubung ke production backend.</string>
     <string name="HideProxySponsorChannel">Sembunyikan channel proxy sponsor</string>
     <string name="ViewHistory">Lihat riwayat</string>
     <string name="Nya">Meong!</string>

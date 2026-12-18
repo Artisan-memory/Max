@@ -39,8 +39,6 @@
     <string name="Fireworks">Fuochi d\'artificio</string>
     <string name="DeleteDownloadedFile">Elimina il file scaricato</string>
     <string name="TestBackend">Verifica Backend</string>
-    <string name="TestBackendOn">Questo account si connetterà al server di test.</string>
-    <string name="TestBackendOff">Questo account si connetterà al server backend principale.</string>
     <string name="HideProxySponsorChannel">Nascondi canale sponsor proxy</string>
     <string name="ViewHistory">Visualizza cronologia</string>
     <string name="Nya">Miao!</string>

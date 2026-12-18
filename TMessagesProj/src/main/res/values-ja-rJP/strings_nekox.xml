@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">テレグラムAndroid</string>
     <string name="CustomApiTGX">テレグラムAndroid X</string>
     <string name="CustomApiInput">手動入力</string>
-    <string name="CheckUpdate">アップデートを確認</string>
     <string name="SwitchVersion">バージョンを切り替える</string>
     <string name="NoUpdate">アップデートは見つかりませんでした</string>
     <string name="UpdateAvailable">新しいアップデートが見つかりました</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">フォルダータブでミュートされた未読数を無視する</string>
     <string name="DialogsSettings">ダイアログ設定</string>
     <string name="SortMenu">ダイアログソート設定</string>
-    <string name="SortByUnread">未読で並べ替え</string>
     <string name="SortByUnmuted">ミュートなしで並べ替え</string>
     <string name="SortByUser">ユーザーで並べ替え</string>
     <string name="SortByContacts">連絡先で並べ替え</string>
@@ -227,7 +225,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">ペルシャのカレンダーを使う</string>
     <string name="UsePersiancalendarInfo">日付と日付を表示する</string>
-    <string name="DisplayPersianCalendarByLatin">ペルシャのカレンダーをラテン語で表示</string>
     <string name="AddProxyWs">WebSocketリレーの追加</string>
     <string name="ProxyInfoWS">WebSocketリレーの設定</string>
     <string name="WsPayload">積載量</string>
@@ -243,8 +240,6 @@
     <string name="VersionUpdateIgnore">無視</string>
     <string name="VersionUpdateNotNow">今ではありません</string>
     <string name="VersionUpdateNoUpdate">更新はありません。</string>
-    <string name="AutoCheckUpdateOFF">閉じる</string>
-    <string name="AutoCheckUpdateSwitch">自動更新</string>
     <string name="AutoCheckUpdateStable">安定版</string>
     <string name="AutoCheckUpdateRc">リリース候補</string>
     <string name="AutoCheckUpdatePreview">プレビュー（不安定）</string>

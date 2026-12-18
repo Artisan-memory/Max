@@ -39,8 +39,6 @@
     <string name="Fireworks">Феєрверк</string>
     <string name="DeleteDownloadedFile">Видалити завантажений файл</string>
     <string name="TestBackend">Тестовий бекенд</string>
-    <string name="TestBackendOn">Цей акаунт буде підключено до тестового сервера.</string>
-    <string name="TestBackendOff">Цей обліковий запис підключиться до виробничого бекенда.</string>
     <string name="HideProxySponsorChannel">Приховати канал спонсора проксі</string>
     <string name="ViewHistory">Дивитися історію</string>
     <string name="Nya">Няв!</string>

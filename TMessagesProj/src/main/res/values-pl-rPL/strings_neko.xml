@@ -39,8 +39,6 @@
     <string name="Fireworks">Fajerwerki</string>
     <string name="DeleteDownloadedFile">Usuń pobrany plik</string>
     <string name="TestBackend">Przetestuj Backend</string>
-    <string name="TestBackendOn">To konto połączy się z testowym backendem.</string>
-    <string name="TestBackendOff">To konto zostanie połączone z backendem produkcyjnym.</string>
     <string name="HideProxySponsorChannel">Ukryj kanał sponsora proxy</string>
     <string name="ViewHistory">Zobacz historię</string>
     <string name="Nya">Miau!</string>

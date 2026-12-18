@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Entrada manual</string>
-    <string name="CheckUpdate">Verificar Atualizações</string>
     <string name="SwitchVersion">Mudar Versão</string>
     <string name="NoUpdate">Nenhuma atualização encontrada</string>
     <string name="UpdateAvailable">Nova atualização disponível</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Ignorar contagem de não lido enquanto silenciado na aba da pasta</string>
     <string name="DialogsSettings">Chats</string>
     <string name="SortMenu">Organização de Chats</string>
-    <string name="SortByUnread">Ordenar por Não lidas</string>
     <string name="SortByUnmuted">Ordenar por Não silenciadas</string>
     <string name="SortByUser">Ordenar por Usuário</string>
     <string name="SortByContacts">Ordenar por Contatos</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Usar calendário Persa</string>
     <string name="UsePersiancalendarInfo">Exibe a data de acordo com o calendário Solar Hijri</string>
-    <string name="DisplayPersianCalendarByLatin">Exibir calendário Persa utilizando Latim</string>
     <string name="AddProxyWs">Adicionar WebSocket Relay</string>
     <string name="ProxyInfoWS">Configurações do WebSocket Relay</string>
     <string name="WsPayload">Payload</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Ignorar</string>
     <string name="VersionUpdateNotNow">Agora não</string>
     <string name="VersionUpdateNoUpdate">Nenhuma Atualização.</string>
-    <string name="AutoCheckUpdateOFF">DESLIGADO</string>
-    <string name="AutoCheckUpdateSwitch">Atualização Automática</string>
     <string name="AutoCheckUpdateStable">Estável</string>
     <string name="AutoCheckUpdateRc">Candidato a Lançamento</string>
     <string name="AutoCheckUpdatePreview">Prévia (Instável)</string>

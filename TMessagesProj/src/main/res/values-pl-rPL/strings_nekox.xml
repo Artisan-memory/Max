@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Ręczne wprowadzanie</string>
-    <string name="CheckUpdate">Sprawdź aktualizację</string>
     <string name="SwitchVersion">Przełącz wersję</string>
     <string name="NoUpdate">Nie znaleziono aktualizacji</string>
     <string name="UpdateAvailable">Dostępna jest nowa wersja</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Nie pokazuj licznika wyciszonych i nieprzeczytanych na kartach folderów</string>
     <string name="DialogsSettings">Ustawienia czatów</string>
     <string name="SortMenu">Ustawienia sortowania czatów</string>
-    <string name="SortByUnread">Sortuj według nieprzeczytanych</string>
     <string name="SortByUnmuted">Sortuj według niewyciszonych</string>
     <string name="SortByUser">Sortuj według użytkownika</string>
     <string name="SortByContacts">Sortuj według kontaktów</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Używaj kalendarza perskiego</string>
     <string name="UsePersiancalendarInfo">Wyświetl datę wraz z kalendarzem solarnym Hijri</string>
-    <string name="DisplayPersianCalendarByLatin">Wyświetlaj kalendarz perski po łacinie</string>
     <string name="AddProxyWs">Dodaj przekazywanie WebSocket</string>
     <string name="ProxyInfoWS">Ustawienia przekazywania WebSocket</string>
     <string name="WsPayload">Ładunek</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Ignoruj</string>
     <string name="VersionUpdateNotNow">Nie teraz</string>
     <string name="VersionUpdateNoUpdate">Brak aktualizacji.</string>
-    <string name="AutoCheckUpdateOFF">Wyłączona</string>
-    <string name="AutoCheckUpdateSwitch">Automatyczna aktualizacja</string>
     <string name="AutoCheckUpdateStable">Stabilna</string>
     <string name="AutoCheckUpdateRc">Kandydat do wydania</string>
     <string name="AutoCheckUpdatePreview">Podglądowa (niestabilna)</string>

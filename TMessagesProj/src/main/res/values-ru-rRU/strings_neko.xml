@@ -39,8 +39,6 @@
     <string name="Fireworks">Фейерверки</string>
     <string name="DeleteDownloadedFile">Удалить из кэша</string>
     <string name="TestBackend">Использовать тестовый сервер</string>
-    <string name="TestBackendOn">Этот аккаунт будет подключаться к тестовому серверу.</string>
-    <string name="TestBackendOff">Этот аккаунт будет подключаться к основному серверу.</string>
     <string name="HideProxySponsorChannel">Скрыть спонсора прокси</string>
     <string name="ViewHistory">Сообщения пользователя</string>
     <string name="Nya">Мяу!</string>

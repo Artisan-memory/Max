@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">手動輸入</string>
-    <string name="CheckUpdate">檢查更新</string>
     <string name="SwitchVersion">切換版本</string>
     <string name="NoUpdate">沒有發現更新</string>
     <string name="UpdateAvailable">有可用的更新</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">忽略資料夾標籤中靜音的未讀計數</string>
     <string name="DialogsSettings">對話設定</string>
     <string name="SortMenu">排序設定</string>
-    <string name="SortByUnread">未讀優先排序</string>
     <string name="SortByUnmuted">可通知優先排序</string>
     <string name="SortByUser">使用者優先排序</string>
     <string name="SortByContacts">聯絡人優先排序</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">使用伊朗歷</string>
     <string name="UsePersiancalendarInfo">用太陽回曆顯示日期</string>
-    <string name="DisplayPersianCalendarByLatin">以拉丁字母顯示波斯日曆</string>
     <string name="AddProxyWs">新增 WebSocket 中繼</string>
     <string name="ProxyInfoWS">WebSocket 中繼設定</string>
     <string name="WsPayload">負載</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">忽略</string>
     <string name="VersionUpdateNotNow">以後再說</string>
     <string name="VersionUpdateNoUpdate">無更新。</string>
-    <string name="AutoCheckUpdateOFF">關閉</string>
-    <string name="AutoCheckUpdateSwitch">自動更新</string>
     <string name="AutoCheckUpdateStable">穩定版</string>
     <string name="AutoCheckUpdateRc">候選版</string>
     <string name="AutoCheckUpdatePreview">預覽版(不穩定)</string>

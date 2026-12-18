@@ -17,7 +17,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Manual input</string>
-    <string name="CheckUpdate">Check Update</string>
     <string name="SwitchVersion">Switch Version</string>
     <string name="NoUpdate">No update found</string>
     <string name="UpdateAvailable">New update available</string>
@@ -82,7 +81,6 @@
     <string name="IgnoreMutedCount">Ignore muted unread count in folder tab</string>
     <string name="DialogsSettings">Dialogs Settings</string>
     <string name="SortMenu">Dialog Sort Settings</string>
-    <string name="SortByUnread">Sort By Unread</string>
     <string name="SortByUnmuted">Sort By Unmuted</string>
     <string name="SortByUser">Sort By User</string>
     <string name="SortByContacts">Sort By Contacts</string>
@@ -227,7 +225,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Use Persian calendar</string>
     <string name="UsePersiancalendarInfo">Display date with Solar Hijri calendar</string>
-    <string name="DisplayPersianCalendarByLatin">Display Persian calendar by Latin</string>
     <string name="AddProxyWs">Add WebSocket Relay</string>
     <string name="ProxyInfoWS">WebSocket Relay Settings</string>
     <string name="WsPayload">Payload</string>
@@ -243,8 +240,6 @@
     <string name="VersionUpdateIgnore">Ignore</string>
     <string name="VersionUpdateNotNow">Not now</string>
     <string name="VersionUpdateNoUpdate">No Update.</string>
-    <string name="AutoCheckUpdateOFF">OFF</string>
-    <string name="AutoCheckUpdateSwitch">Automatic Update</string>
     <string name="AutoCheckUpdateStable">Stable</string>
     <string name="AutoCheckUpdateRc">Release Candidate</string>
     <string name="AutoCheckUpdatePreview">Preview (Unstable)</string>

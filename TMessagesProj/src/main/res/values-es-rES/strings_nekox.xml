@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Ingreso manual</string>
-    <string name="CheckUpdate">Comprobar actualización</string>
     <string name="SwitchVersion">Cambiar de versión</string>
     <string name="NoUpdate">No se encontraron actualizaciones</string>
     <string name="UpdateAvailable">Nueva actualización disponible</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Ignorar contador silenciado de no leídos en la pestaña de carpeta</string>
     <string name="DialogsSettings">Configuración de diálogos</string>
     <string name="SortMenu">Configuración de orden de diálogo</string>
-    <string name="SortByUnread">Ordenar por no leído</string>
     <string name="SortByUnmuted">Ordenar por no silenciado</string>
     <string name="SortByUser">Ordenar por usuario</string>
     <string name="SortByContacts">Ordenar por contactos</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Usar el calendario Persa</string>
     <string name="UsePersiancalendarInfo">Mostrar la fecha con el calendario Solar Hijri</string>
-    <string name="DisplayPersianCalendarByLatin">Mostrar el calendario Persa en lugar del Latino</string>
     <string name="AddProxyWs">Añadir Relevo de WebSocket</string>
     <string name="ProxyInfoWS">Configuración del relevo WebSocket</string>
     <string name="WsPayload">Carga útil</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Ignorar</string>
     <string name="VersionUpdateNotNow">Ahora no</string>
     <string name="VersionUpdateNoUpdate">No actualizar.</string>
-    <string name="AutoCheckUpdateOFF">Desactivado</string>
-    <string name="AutoCheckUpdateSwitch">Actualización Automática</string>
     <string name="AutoCheckUpdateStable">Estable</string>
     <string name="AutoCheckUpdateRc">Candidato de lanzamiento</string>
     <string name="AutoCheckUpdatePreview">Vista Previa (Inestable)</string>

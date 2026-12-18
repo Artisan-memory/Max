@@ -39,8 +39,6 @@
     <string name="Fireworks">煙火</string>
     <string name="DeleteDownloadedFile">刪除已快取的檔案</string>
     <string name="TestBackend">測試後端伺服器</string>
-    <string name="TestBackendOn">此賬戶將連線至測試後端伺服器。</string>
-    <string name="TestBackendOff">此賬戶將連線至產品後端伺服器。</string>
     <string name="HideProxySponsorChannel">隱藏代理贊助商頻道</string>
     <string name="ViewHistory">顯示歷史訊息</string>
     <string name="Nya">喵！</string>

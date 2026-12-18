@@ -18,7 +18,6 @@
     <string name="CustomApiOfficial">Telegram Android</string>
     <string name="CustomApiTGX">Telegram Android X</string>
     <string name="CustomApiInput">Inserimento manuale</string>
-    <string name="CheckUpdate">Controlla Aggiornamenti</string>
     <string name="SwitchVersion">Cambia Versione</string>
     <string name="NoUpdate">Nessun aggiornamento trovato</string>
     <string name="UpdateAvailable">Nuovo aggiornamento disponibile</string>
@@ -83,7 +82,6 @@
     <string name="IgnoreMutedCount">Ignora il conteggio di chat silenziate non lette nella scheda delle cartelle</string>
     <string name="DialogsSettings">Impostazioni delle Finestre di Dialogo</string>
     <string name="SortMenu">Impostazioni di Ordinamento della Finestra di Dialogo</string>
-    <string name="SortByUnread">Ordina per Non Letta</string>
     <string name="SortByUnmuted">Ordina per Non Silenziata</string>
     <string name="SortByUser">Ordina per Utente</string>
     <string name="SortByContacts">Ordina per Contatti</string>
@@ -228,7 +226,6 @@
     <string name="AppLinkFDroid">F-Droid</string>
     <string name="UsePersiancalendar">Usa il calendario Persiano</string>
     <string name="UsePersiancalendarInfo">Mostra data con il calendario Solare Hijri</string>
-    <string name="DisplayPersianCalendarByLatin">Mostra il calendario Persiano (Latino)</string>
     <string name="AddProxyWs">Aggiungi un Relay WebSocket</string>
     <string name="ProxyInfoWS">Impostazioni Relay WebSocket</string>
     <string name="WsPayload">Payload</string>
@@ -244,8 +241,6 @@
     <string name="VersionUpdateIgnore">Ignora</string>
     <string name="VersionUpdateNotNow">Non ora</string>
     <string name="VersionUpdateNoUpdate">Nessun Aggiornamento.</string>
-    <string name="AutoCheckUpdateOFF">OFF</string>
-    <string name="AutoCheckUpdateSwitch">Aggiornamento Automatico</string>
     <string name="AutoCheckUpdateStable">Stabile</string>
     <string name="AutoCheckUpdateRc">Candidato Per il Rilascio</string>
     <string name="AutoCheckUpdatePreview">Anteprima (Instabile)</string>
