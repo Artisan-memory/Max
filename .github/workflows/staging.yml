@@ -28,7 +28,6 @@ jobs:
       CCACHE_HARDLINK: "true"
       CCACHE_NOHASHDIR: "true"
       CCACHE_MAXSIZE: "10G"
-      NATIVE_TARGET: "universal"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -82,17 +81,17 @@ jobs:
           export LOCAL_PROPERTIES="${{ secrets.LOCAL_PROPERTIES }}"
           export BUILD_TIMESTAMP=$(date +%s)
           echo "build_timestamp=$BUILD_TIMESTAMP" >> "$GITHUB_OUTPUT"
-          ./gradlew TMessagesProj:assembleStaging
+          ./gradlew TMessagesProj:assembleRelease
       - name: Upload arm64-v8a Artifact
         uses: actions/upload-artifact@v7
         with:
           name: Staging-arm64-v8a
-          path: TMessagesProj/build/outputs/apk/staging/*-arm64-v8a.apk
+          path: TMessagesProj/build/outputs/apk/release/*-arm64-v8a.apk
       - name: Upload universal Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Staging-universal
-          path: TMessagesProj/build/outputs/apk/staging/*-universal.apk
+          name: Staging-armeabi-v7a
+          path: TMessagesProj/build/outputs/apk/release/*-armeabi-v7a.apk
   upload:
     name: Upload staging
     if: github.event.inputs.upload != 'y' && !contains(github.event.head_commit.message, '[skip upload]')
